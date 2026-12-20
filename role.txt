@@ -1,0 +1,3 @@
+Leonardo: menu, riepilogo oridini
+Evelyn: gestore
+And: carta, utente che fa evento
