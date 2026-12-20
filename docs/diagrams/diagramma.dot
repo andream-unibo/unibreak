@@ -1,0 +1,110 @@
+graph BarUniversitarioER_Pulito {
+    // Impostazioni di layout: gerarchico, compatto e con archi ortogonali
+    graph [
+        layout=dot,
+        rankdir=TB,
+        splines=ortho,
+        nodesep=0.5,
+        ranksep=0.6,
+        concentrate=true,
+        fontname="Arial",
+        fontsize=15,
+        label="Schema ER - App Bar Universitario",
+        labelloc="t"
+    ];
+    node [fontname="Arial", fontsize=9];
+    edge [fontname="Arial", fontsize=8];
+
+    // ==================== ENTITÀ (Rettangoli divisi: Nome | Attributi) ====================
+    node [shape=record, style=filled, fillcolor="#e3f2fd", color="#1565c0", penwidth=1.4];
+
+    UTENTE [label="{UTENTE|+ id_utente (PK)\l+ nome\l+ cognome\l+ email_universitaria\l+ password\l+ ruolo (studente, prof.)\l+ saldo_conto\l+ percorso_immagine_profilo\l}"];
+    GESTORE [label="{GESTORE|+ id_gestore (PK)\l+ nome\l+ credenziali\l}"];
+    EVENTO [label="{EVENTO|+ codice (PK)\l+ attivo\l+ data_creazione\l}"];
+    RICARICA [label="{RICARICA|+ id_ricarica (PK)\l+ importo\l+ data_ora\l}"];
+    ORDINE [label="{ORDINE|+ id_ordine (PK)\l+ data_ora_ordine\l+ ora_ritiro\l+ nome_ritiro\l+ num_tavolo (null.)\l+ da_asporto (bool)\l+ metodo_pagamento\l+ stato (in prep., compl.)\l+ tipo (app, da_tessera)\l+ prezzo_totale (null.)\l}"];
+    PRODOTTO [label="{PRODOTTO|+ id_prodotto (PK)\l+ nome\l+ prezzo_base\l+ quantita_disponibile\l+ is_novita (bool)\l+ percorso_immagine\l}"];
+    CATEGORIA [label="{CATEGORIA|+ id_categoria (PK)\l+ nome\l}"];
+    SCONTO [label="{SCONTO|+ id_sconto (PK)\l+ percentuale\l+ data_inizio\l+ data_fine\l}"];
+    MENU [label="{MENU|+ id_menu (PK)\l+ nome\l+ prezzo_menu\l}"];
+    TESSERA [label="{TESSERA|+ id_tessera (PK)\l+ nome\l+ descrizione\l+ numero_bollini\l+ percorso_immagine\l}"];
+    TESSERA_ACQUISTATA [label="{TESSERA_ACQUISTATA|+ id_tessera_acquistata (PK)\l+ bollini_residui\l+ data_acquisto\l}"];
+
+    // ==================== RELAZIONI (Rombi compatti) ====================
+    node [shape=diamond, style=filled, fillcolor="#fff3e0", color="#ef6c00", penwidth=1.2, width=1.1, height=0.6];
+
+    rel_genera [label="genera"];
+    rel_usa_codice [label="addebita"];
+    rel_effettua_ric [label="effettua"];
+    rel_effettua_ord [label="effettua"];
+    rel_acquista [label="acquista"];
+    rel_usa_tessera [label="utilizza\n(bollini)"];
+    rel_tipo_tessera [label="riferita a"];
+    rel_contiene_prod [label="contiene\n(qta)"];
+    rel_contiene_menu [label="include\n(qta)"];
+    rel_appartiene [label="appartiene"];
+    rel_ha_sconto [label="ha sconto"];
+    rel_composto [label="composto\nda"];
+    rel_gest_ord [label="gestisci"];
+    rel_gest_prod [label="ricarica\nscorte"];
+    rel_gest_sconto [label="gestisci\nsconto"];
+
+    // ==================== ALLINEAMENTO LIVELLI (Evita archi lunghi) ====================
+    { rank=same; RICARICA; EVENTO; TESSERA_ACQUISTATA; TESSERA; }
+    { rank=same; ORDINE; GESTORE; }
+    { rank=same; PRODOTTO; MENU; }
+    { rank=same; CATEGORIA; SCONTO; }
+
+    // ==================== COLLEGAMENTI ====================
+    // Nota: con splines=ortho uso xlabel al posto di label per evitare warning/sovrapposizioni
+    
+    // Zona Utente e servizi personali
+    UTENTE -- rel_effettua_ric [xlabel="(0,N)"];
+    rel_effettua_ric -- RICARICA [xlabel="(1,1)"];
+
+    UTENTE -- rel_genera [xlabel="(0,N)"];
+    rel_genera -- EVENTO [xlabel="(1,1)"];
+
+    UTENTE -- rel_acquista [xlabel="(0,N)"];
+    rel_acquista -- TESSERA_ACQUISTATA [xlabel="(1,1)"];
+
+    // Collegamento tra catalogo TESSERA e TESSERA_ACQUISTATA (1-N)
+    TESSERA -- rel_tipo_tessera [xlabel="(0,N)"];
+    rel_tipo_tessera -- TESSERA_ACQUISTATA [xlabel="(1,1)"];
+
+    // Zona Ordini
+    UTENTE -- rel_effettua_ord [xlabel="(0,N)"];
+    rel_effettua_ord -- ORDINE [xlabel="(0,1)"];
+
+    EVENTO -- rel_usa_codice [xlabel="(0,N)"];
+    rel_usa_codice -- ORDINE [xlabel="(0,1)"];
+
+    TESSERA_ACQUISTATA -- rel_usa_tessera [xlabel="(0,N)"];
+    rel_usa_tessera -- ORDINE [xlabel="(0,1)"];
+
+    // Zona Catalogo (Prodotti, Menu, Categorie, Sconti)
+    ORDINE -- rel_contiene_prod [xlabel="(0,N)"];
+    rel_contiene_prod -- PRODOTTO [xlabel="(0,N)"];
+
+    ORDINE -- rel_contiene_menu [xlabel="(0,N)"];
+    rel_contiene_menu -- MENU [xlabel="(0,N)"];
+
+    MENU -- rel_composto [xlabel="(1,N)"];
+    rel_composto -- PRODOTTO [xlabel="(1,N)"];
+
+    PRODOTTO -- rel_appartiene [xlabel="(0,N)"];
+    rel_appartiene -- CATEGORIA [xlabel="(0,N)"];
+
+    PRODOTTO -- rel_ha_sconto [xlabel="(0,N)"];
+    rel_ha_sconto -- SCONTO [xlabel="(1,1)"];
+
+    // Zona Gestore
+    GESTORE -- rel_gest_ord [xlabel="(0,N)"];
+    rel_gest_ord -- ORDINE [xlabel="(1,1)"];
+
+    GESTORE -- rel_gest_prod [xlabel="(0,N)"];
+    rel_gest_prod -- PRODOTTO [xlabel="(0,N)"];
+
+    GESTORE -- rel_gest_sconto [xlabel="(1,N)"];
+    rel_gest_sconto -- SCONTO [xlabel="(1,1)"];
+}
