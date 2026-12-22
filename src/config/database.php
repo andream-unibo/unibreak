@@ -1,4 +1,15 @@
 <?php
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-$db = new mysqli('localhost', 'root', '', 'blogtw');
-$db->set_charset('utf8mb4');
+$host = 'db';
+$dbname = 'bar_universitario';
+$user = 'unibreak';
+$pass = '1234';
+
+$db = new PDO(
+    "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+    $user,
+    $pass,
+    [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    ]
+);

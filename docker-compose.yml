@@ -7,6 +7,11 @@ services:
       - "8080:80"
     volumes:
       - ./src:/var/www/html
+    command: >
+      bash -c "a2enmod rewrite &&
+      docker-php-ext-install mysqli pdo pdo_mysql &&
+      sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf &&
+      apache2-foreground"
     depends_on:
       - db
 
