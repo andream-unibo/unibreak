@@ -13,6 +13,10 @@ require_once __DIR__ . '/../repositories/ProdottoRepository.php';
 require_once __DIR__ . '/../controllers/UserController.php';
 require_once __DIR__ . '/../controllers/AuthController.php';
 require_once __DIR__ . '/../repositories/UserRepository.php';
+require_once __DIR__ . '/../controllers/EventController.php';
+require_once __DIR__ . '/../repositories/EventRepository.php';
+require_once __DIR__ . '/../controllers/CardController.php';
+require_once __DIR__ . '/../repositories/CardRepository.php';
 
 try {
     require_once __DIR__ . '/../config/database.php';
@@ -34,6 +38,8 @@ try {
     $userController = new UserController(new UserRepository($db));
     $authController = new AuthController(new UserRepository($db));
     $prodottoController = new ProdottoController(new ProdottoRepository($db));
+    $eventController = new EventController(new EventRepository($db));
+    $cardController = new CardController(new CardRepository($db));
 
     $router = new Router();
 
@@ -47,6 +53,14 @@ try {
 
     $router->get('prodotti', fn() => $prodottoController->getAll());
     $router->patch('prodotti/(\d+)/quantita/(\d+)', fn(int $id, int $delta) => $prodottoController->increment($id, $delta));
+
+    $router->post('eventi', fn() => $eventController->createEvent());
+    $router->get('eventi', fn() => $eventController->getMyEvents());
+
+    $router->get('tessere', fn() => $cardController->getCards());
+    $router->get('tessere/possedute', fn() => $cardController->getMyCards());
+    $router->post('tessere/(\d+)/acquista', fn(int $id) => $cardController->purchaseCard($id));
+    $router->post('tessere/(\d+)/usa', fn(int $id) => $cardController->useStamp($id));
 
     $router->dispatch($method, $resource);
 } catch (mysqli_sql_exception $e) {
