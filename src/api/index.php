@@ -9,6 +9,8 @@ require_once __DIR__ . '/../helpers/ResponseHelper.php';
 
 require_once __DIR__ . '/../controllers/ProdottoController.php';
 require_once __DIR__ . '/../repositories/ProdottoRepository.php';
+require_once __DIR__ . '/../controllers/UserController.php';
+require_once __DIR__ . '/../repositories/UserRepository.php';
 
 try {
     require_once __DIR__ . '/../config/database.php';
@@ -23,6 +25,27 @@ try {
     $resource = trim(substr($path, strlen($base)), '/');
     if ($resource === 'index.php') {
         $resource = '';
+    }
+
+    if ($resource === 'utenti') {
+        $controller = new UserController(new UserRepository($db));
+        if ($method === 'GET') {
+            $controller->getUsers();
+        } elseif ($method === 'POST') {
+            $controller->createUser();
+        } else {
+            methodNotAllowed('GET, POST');
+        }
+        exit;
+    }
+    if (preg_match('#^utenti/(\d+)$#', $resource, $matches)) {
+        if ($method !== 'GET') {
+            methodNotAllowed('GET');
+        } else {
+            $idUtente = (int) $matches[1];
+            (new UserController(new UserRepository($db)))->getUser($idUtente);
+        }
+        exit;
     }
 
     if ($resource === 'prodotti') {
@@ -56,4 +79,9 @@ try {
     }
 } catch (Throwable $e) {
     ResponseHelper::error('Errore interno del server: ' . $e->getMessage(), 500);
+}
+
+function methodNotAllowed(string $method) {
+    header('Allow: {$method}');
+    ResponseHelper::error('Metodo non consentito', 405);
 }
