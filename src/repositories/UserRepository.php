@@ -58,4 +58,17 @@ class UserRepository {
         return $user ?: null;
     }
 
+    public function getUserByEmail(string $email): ?array {
+        $sql = "SELECT id_utente, nome, cognome, email_universitaria, password, ruolo, saldo_conto, percorso_immagine_profilo
+                FROM utente
+                WHERE email_universitaria = ?";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bind_param('s', $email);
+        $stmt->execute();
+
+        $user = $stmt->get_result()->fetch_assoc();
+        return $user ?: null;
+    }
+
 }
