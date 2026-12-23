@@ -12,7 +12,7 @@ class EventController
     public function createEvent()
     {
         if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::json(['error' => 'Non autenticato'], 401);
+            return ResponseHelper::error('Non autenticato', 401);
         }
 
         $idUtente = (int) $_SESSION['id_utente'];
@@ -32,7 +32,7 @@ class EventController
     public function getMyEvents()
     {
         if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::json(['error' => 'Non autenticato'], 401);
+            return ResponseHelper::error('Non autenticato', 401);
         }
 
         $events = $this->eventRepository->getEventsByUser((int) $_SESSION['id_utente']);

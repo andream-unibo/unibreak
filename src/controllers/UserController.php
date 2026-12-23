@@ -17,7 +17,7 @@ class UserController
         $usr = $this->userRepository->getUserById($id);
         
         if ($usr === null) {
-            return ResponseHelper::json(["error" => "No user found"], 404);
+            return ResponseHelper::error('No user found', 404);
         }
 
         return ResponseHelper::json($usr, 200);
@@ -27,7 +27,7 @@ class UserController
         $input = json_decode(file_get_contents('php://input'), true);
 
         if (!$input) {
-            return ResponseHelper::json(['error' => 'Payload JSON non valido'], 400);
+            return ResponseHelper::error('Payload JSON non valido', 400);
         }
 
         if (
@@ -37,7 +37,7 @@ class UserController
             empty($input['password']) ||
             empty($input['ruolo'])
         ) {
-            return ResponseHelper::json(['error' => 'Campi obbligatori mancanti'], 400);
+            return ResponseHelper::error('Campi obbligatori mancanti', 400);
         }
 
         $hashedPassword = password_hash($input['password'], PASSWORD_DEFAULT);

@@ -18,7 +18,7 @@ class CardController
     public function getMyCards()
     {
         if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::json(['error' => 'Non autenticato'], 401);
+            return ResponseHelper::error('Non autenticato', 401);
         }
 
         $cards = $this->cardRepository->getUserCards((int) $_SESSION['id_utente']);
@@ -28,12 +28,12 @@ class CardController
     public function purchaseCard(int $idTessera)
     {
         if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::json(['error' => 'Non autenticato'], 401);
+            return ResponseHelper::error('Non autenticato', 401);
         }
 
         $card = $this->cardRepository->getCardById($idTessera);
         if (!$card) {
-            return ResponseHelper::json(['error' => 'Tessera non trovata'], 404);
+            return ResponseHelper::error('Tessera non trovata', 404);
         }
 
         $purchasedId = $this->cardRepository->purchaseCard(
@@ -51,20 +51,20 @@ class CardController
     public function useStamp(int $idTesseraAcquistata)
     {
         if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::json(['error' => 'Non autenticato'], 401);
+            return ResponseHelper::error('Non autenticato', 401);
         }
 
         $card = $this->cardRepository->getPurchasedCardById($idTesseraAcquistata);
         if (!$card) {
-            return ResponseHelper::json(['error' => 'Tessera acquistata non trovata'], 404);
+            return ResponseHelper::error('Tessera acquistata non trovata', 404);
         }
 
         if ((int) $card['id_utente'] !== (int) $_SESSION['id_utente']) {
-            return ResponseHelper::json(['error' => 'Non autorizzato'], 403);
+            return ResponseHelper::error('Non autorizzato', 403);
         }
 
         if ((int) $card['bollini_residui'] <= 0) {
-            return ResponseHelper::json(['error' => 'Tessera già esaurita'], 400);
+            return ResponseHelper::error('Tessera già esaurita', 400);
         }
 
         $this->cardRepository->useStamp($idTesseraAcquistata);

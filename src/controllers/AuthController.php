@@ -13,13 +13,13 @@ class AuthController
         $input = json_decode(file_get_contents('php://input'), true);
 
         if (!$input || empty($input['email_universitaria']) || empty($input['password'])) {
-            return ResponseHelper::json(['error' => 'Email e password sono obbligatorie'], 400);
+            return ResponseHelper::error('Email e password sono obbligatorie', 400);
         }
 
         $user = $this->userRepository->getUserByEmail($input['email_universitaria']);
 
         if (!$user || !password_verify($input['password'], $user['password'])) {
-            return ResponseHelper::json(['error' => 'Credenziali non valide'], 401);
+            return ResponseHelper::error('Credenziali non valide', 401);
         }
 
         session_regenerate_id(true);
@@ -57,13 +57,13 @@ class AuthController
 
     public function me() {
         if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::json(['error' => 'Non autenticato'], 401);
+            return ResponseHelper::error('Non autenticato', 401);
         }
 
         $user = $this->userRepository->getUserById((int) $_SESSION['id_utente']);
 
         if (!$user) {
-            return ResponseHelper::json(['error' => 'Utente non trovato'], 404);
+            return ResponseHelper::error('Utente non trovato', 404);
         }
 
         return ResponseHelper::json($user, 200);
