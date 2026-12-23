@@ -26,6 +26,18 @@ try {
     }
 
     if ($resource === 'prodotti') {
+        $controller = new ProdottoController(new ProdottoRepository($db));
+        if ($method === 'GET') {
+            $controller->getAll();
+        } elseif ($method === 'POST') {
+            $controller->crea();
+        } else {
+            header('Allow: GET, POST');
+            ResponseHelper::error('Metodo non consentito', 405);
+        }
+        exit;
+    }
+    if ($resource === 'prodotti') {
         if ($method !== 'GET') {
             header('Allow: GET');
             ResponseHelper::error('Metodo non consentito', 405);
@@ -42,6 +54,25 @@ try {
             $idProdotto = (int) $matches[1];
             $delta = (int) $matches[2];
             (new ProdottoController(new ProdottoRepository($db)))->increment($idProdotto, $delta);
+        }
+        exit;
+    }
+    if (preg_match('#^prodotti/(\d+)/novita$#', $resource, $matches)) {
+        if ($method !== 'PATCH') {
+            header('Allow: PATCH');
+            ResponseHelper::error('Metodo non consentito', 405);
+        } else {
+            $idProdotto = (int) $matches[1];
+            (new ProdottoController(new ProdottoRepository($db)))->rimuoviNovita($idProdotto);
+        }
+        exit;
+    }
+    if ($resource === 'prodotti/novita') {
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            ResponseHelper::error('Metodo non consentito', 405);
+        } else {
+            (new ProdottoController(new ProdottoRepository($db)))->getNovita();
         }
         exit;
     }

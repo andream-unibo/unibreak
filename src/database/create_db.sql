@@ -91,7 +91,7 @@ CREATE TABLE prodotto (
     nome VARCHAR(100) NOT NULL,
     prezzo_base DECIMAL(8, 2) NOT NULL,
     quantita_disponibile INT NOT NULL DEFAULT 0,
-    is_novita BOOLEAN NOT NULL DEFAULT FALSE,
+    novita_fino_a DATE DEFAULT NULL,
     percorso_immagine VARCHAR(255) DEFAULT NULL
 );
 

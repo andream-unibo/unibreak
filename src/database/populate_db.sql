@@ -30,12 +30,12 @@ INSERT INTO categoria (nome) VALUES
 ('Bevande Fredde');
 
 -- 6. Prodotti
-INSERT INTO prodotto (nome, prezzo_base, quantita_disponibile, is_novita, percorso_immagine) VALUES
-('Caffè Espresso', 1.10, 200, FALSE, '/img/prodotti/caffe.jpg'),
-('Cappuccino', 1.50, 150, FALSE, '/img/prodotti/cappuccino.jpg'),
-('Brioche al Pistacchio', 1.60, 40, TRUE, '/img/prodotti/brioche_pistacchio.jpg'),
-('Piadina Squacquerone e Rucola', 5.50, 30, FALSE, '/img/prodotti/piadina.jpg'),
-('Acqua Naturale 50cl', 1.00, 120, FALSE, '/img/prodotti/acqua.jpg');
+INSERT INTO prodotto (nome, prezzo_base, quantita_disponibile, novita_fino_a, percorso_immagine) VALUES
+('Caffè Espresso', 1.10, 200, NULL, '/img/prodotti/caffe.jpg'),
+('Cappuccino', 1.50, 150, NULL, '/img/prodotti/cappuccino.jpg'),
+('Brioche al Pistacchio', 1.60, 40, CURDATE() + INTERVAL 30 DAY, '/img/prodotti/brioche_pistacchio.jpg'),
+('Piadina Squacquerone e Rucola', 5.50, 30, NULL, '/img/prodotti/piadina.jpg'),
+('Acqua Naturale 50cl', 1.00, 120, NULL, '/img/prodotti/acqua.jpg');
 
 -- 7. Associazione Prodotto - Categoria (N:M)
 INSERT INTO prodotto_categoria (id_prodotto, id_categoria) VALUES
