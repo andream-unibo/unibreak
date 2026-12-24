@@ -76,7 +76,21 @@ try {
         }
         exit;
     }
+    if (preg_match('#^prodotti/(\d+)$#', $resource, $matches)) {
+        $idProdotto = (int) $matches[1];
+        $controller = new ProdottoController(new ProdottoRepository($db));
 
+        if ($method === 'DELETE') {
+            $controller->elimina($idProdotto);
+        } elseif ($method === 'GET') {
+            // se hai un metodo getById($idProdotto)
+            $controller->getById($idProdotto);
+        } else {
+            header('Allow: GET, DELETE');
+            ResponseHelper::error('Metodo non consentito', 405);
+        }
+        exit;
+    }
     ResponseHelper::error('Endpoint non trovato', 404);
 } catch (mysqli_sql_exception $e) {
     // Gli errori di vincolo sono tipicamente dovuti a ID autore/categoria inesistenti.

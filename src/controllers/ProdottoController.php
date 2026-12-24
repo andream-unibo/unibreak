@@ -134,4 +134,32 @@ class ProdottoController
             ResponseHelper::error('Errore DB: ' . $e->getMessage(), 400);
         }
     }
+
+    public function elimina(int $idProdotto): void
+    {
+        try {
+            $esito = $this->prodottoRepository->eliminaProdotto($idProdotto);
+            if (!$esito['eliminato']) {
+                ResponseHelper::error('Prodotto non trovato', 404);
+                return;
+            }
+            // Elimina il file immagine da disco solo dopo il commit sul DB
+            $percorsoImmagine = $esito['percorso_immagine'];
+            if ($percorsoImmagine !== null) {
+                $filePath = __DIR__ . '/../' . $percorsoImmagine;
+                if (is_file($filePath)) {
+                    unlink($filePath);
+                }
+            }
+            ResponseHelper::json([
+                'messaggio' => 'Prodotto eliminato con successo',
+                'id_prodotto' => $idProdotto,
+            ], 200);
+        } catch (mysqli_sql_exception $e) {
+            ResponseHelper::error(
+                'Impossibile eliminare il prodotto (potrebbe essere presente in ordini esistenti)',
+                409
+            );
+        }
+    }
 }

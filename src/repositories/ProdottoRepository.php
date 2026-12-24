@@ -86,10 +86,49 @@ class ProdottoRepository
             throw $e;
         }
     }
-    // aggiungere prodotti, 
-    // elimina, 
+
+    public function eliminaProdotto(int $idProdotto): array
+    {
+        $this->db->begin_transaction();
+        try {
+            // 1. Controlla se il prodotto esiste e recupera il percorso immagine
+            $sqlSelect = "SELECT percorso_immagine FROM prodotto WHERE id_prodotto = ?";
+            $stmtSelect = $this->db->prepare($sqlSelect);
+            $stmtSelect->bind_param('i', $idProdotto);
+            $stmtSelect->execute();
+            $result = $stmtSelect->get_result();
+            $row = $result->fetch_assoc();
+            $stmtSelect->close();
+            if (!$row) {
+                $this->db->rollback();
+                return ['eliminato' => false, 'percorso_immagine' => null];
+            }
+            $sqlCat = "DELETE FROM prodotto_categoria WHERE id_prodotto = ?";
+            $stmtCat = $this->db->prepare($sqlCat);
+            $stmtCat->bind_param('i', $idProdotto);
+            $stmtCat->execute();
+            $stmtCat->close();
+            $sqlDelete = "DELETE FROM prodotto WHERE id_prodotto = ?";
+            $stmtDelete = $this->db->prepare($sqlDelete);
+            $stmtDelete->bind_param('i', $idProdotto);
+            $stmtDelete->execute();
+            $stmtDelete->close();
+            $this->db->commit();
+            return [
+                'eliminato' => true,
+                'percorso_immagine' => $row['percorso_immagine'],
+            ];
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+    }
     // applica sconti, 
-    // toglie il flag novità d
+    // seleziona le categorie. 
+    
+    // chiedi se il menu può farlo un altro
+
+    // fare che aggiorni stato ordini da fare e consegnato.
 
     // forse: pordotti disabilitabili
 
