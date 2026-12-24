@@ -4,7 +4,9 @@ export const UserCards = {
     data() {
         return {
             cards: [],
+            stampCounts: {},
             activeQrCard: null,
+            activeQrCount: 1,
             loading: true,
             error: ''
         };
@@ -17,6 +19,11 @@ export const UserCards = {
             this.error = '';
             try {
                 this.cards = await caricaMieTessere();
+                for (const card of this.cards) {
+                    if (!this.stampCounts[card.id_tessera_acquistata]) {
+                        this.stampCounts[card.id_tessera_acquistata] = 1;
+                    }
+                }
             } catch (e) {
                 this.error = e.message;
             } finally {
@@ -27,13 +34,18 @@ export const UserCards = {
             return Number(card.numero_bollini) - Number(card.bollini_residui);
         },
         async openQr(card) {
+            const count = this.stampCounts[card.id_tessera_acquistata] || 1;
             this.activeQrCard = card;
+            this.activeQrCount = count;
             await this.$nextTick();
             const container = this.$refs.qrBox;
             if (!container) return;
             container.innerHTML = '';
             new QRCode(container, {
-                text: JSON.stringify({ id_tessera_acquistata: card.id_tessera_acquistata }),
+                text: JSON.stringify({
+                    id_tessera_acquistata: card.id_tessera_acquistata,
+                    qta: count
+                }),
                 width: 180,
                 height: 180
             });
@@ -84,14 +96,26 @@ export const UserCards = {
                         <p class="text-sm text-gray-700 mb-2">
                             Bollini residui: <strong>{{ card.bollini_residui }} / {{ card.numero_bollini }}</strong>
                         </p>
-                        <button
-                            type="button"
-                            :disabled="Number(card.bollini_residui) <= 0"
-                            @click="openQr(card)"
-                            class="w-full py-2 px-4 rounded-lg font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                        >
-                            {{ Number(card.bollini_residui) > 0 ? 'Usa bollino' : 'Tessera esaurita' }}
-                        </button>
+                        <div class="flex gap-2">
+                            <select
+                                v-if="Number(card.bollini_residui) > 0"
+                                v-model.number="stampCounts[card.id_tessera_acquistata]"
+                                class="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white"
+                                aria-label="Quantità bollini da usare"
+                            >
+                                <option v-for="n in Number(card.bollini_residui)" :key="n" :value="n">
+                                    {{ n }}
+                                </option>
+                            </select>
+                            <button
+                                type="button"
+                                :disabled="Number(card.bollini_residui) <= 0"
+                                @click="openQr(card)"
+                                class="flex-1 py-2 px-4 rounded-lg font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                            >
+                                {{ Number(card.bollini_residui) > 0 ? 'Usa bollini' : 'Tessera esaurita' }}
+                            </button>
+                        </div>
                     </div>
                 </article>
             </div>
@@ -102,7 +126,7 @@ export const UserCards = {
             >
                 <div class="bg-white p-6 rounded-xl text-center w-full max-w-xs shadow-lg">
                     <h4 class="text-lg font-semibold">Mostra il QR al gestore</h4>
-                    <p class="text-sm text-gray-600 mt-1">{{ activeQrCard.nome }}</p>
+                    <p class="text-sm text-gray-600 mt-1">{{ activeQrCard.nome }} (x{{ activeQrCount }})</p>
                     <div ref="qrBox" class="inline-block my-4"></div>
                     <div class="flex gap-2 justify-center">
                         <button
