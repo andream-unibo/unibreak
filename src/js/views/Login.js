@@ -19,7 +19,7 @@ export const Login = {
             }
         }
     },
-    template: `
+    template: /*html*/`
         <section>
             <h2>Login</h2>
             <p v-if="errore" class="errore">{{ errore }}</p>
