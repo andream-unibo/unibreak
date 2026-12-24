@@ -5,28 +5,49 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Unibreak</title>
     <link rel="stylesheet" href="./css/style.css" />
-    <style>[v-cloak] { display: none; }</style>
+    <style>[v-cloak] { display: none !important; }</style>
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/vue-router@4/dist/vue-router.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script type="module" src="./js/app.js"></script>
-    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
 </head>
-<body>
-<div id="app" v-cloak>
-    <header><h1>Unibreak</h1></header>
-    <nav aria-label="Navigazione principale">
-        <ul>
-            <li><router-link to="/">Home</router-link></li>
-            <li><router-link to="/menu">Menù</router-link></li>
-            <li v-if="!auth.utente"><router-link to="/login">Login</router-link></li>
-            <li v-if="auth.utente"><a href="#/" @click.prevent="esci">Logout ({{ auth.utente.nome }})</a></li>
-        </ul>
-    </nav>
-    <p v-if="errore" class="errore">{{ errore }}</p>
-    <div class="layout">
-        <main><router-view></router-view></main>
-    </div>
-    <footer><p>Unibreak - 2026/2027</p></footer>
+<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+<div id="app" v-cloak class="flex flex-col min-h-screen">
+    <header class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <router-link to="/" class="text-xl font-bold text-blue-600">Unibreak</router-link>
+            <button
+                type="button"
+                @click="menuOpen = !menuOpen"
+                class="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100"
+                aria-label="Apri menu"
+            >
+                <span v-if="!menuOpen">☰</span>
+                <span v-else>✕</span>
+            </button>
+            <nav aria-label="Navigazione principale" :class="menuOpen ? 'block w-full lg:w-auto' : 'hidden lg:block'">
+                <ul class="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-4 text-sm font-medium pt-2 lg:pt-0">
+                    <li><router-link to="/" @click="menuOpen = false" class="block text-gray-700 hover:text-blue-600">Home</router-link></li>
+                    <li><router-link to="/menu" @click="menuOpen = false" class="block text-gray-700 hover:text-blue-600">Menù</router-link></li>
+                    <li v-if="!auth.utente">
+                        <router-link to="/login" @click="menuOpen = false" class="inline-block px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700">Login</router-link>
+                    </li>
+                    <li v-if="auth.utente"><router-link to="/profilo" @click="menuOpen = false" class="block text-gray-700 hover:text-blue-600">Profilo</router-link></li>
+                    <li v-if="auth.utente">
+                        <a href="#/" @click.prevent="menuOpen = false; esci()" class="inline-block px-3 py-1.5 rounded-lg bg-gray-100 text-gray-800 hover:bg-gray-200">
+                            Logout ({{ auth.utente.nome }})
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <p v-if="errore" class="max-w-5xl mx-auto w-full px-4 pt-3 text-red-600 font-medium">{{ errore }}</p>
+    <main class="flex-1 max-w-5xl mx-auto w-full p-4"><router-view></router-view></main>
+    <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500">
+        <p>Unibreak - 2026/2027</p>
+    </footer>
 </div>
 </body>
 </html>
