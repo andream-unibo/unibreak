@@ -37,20 +37,6 @@ class ProdottoController
         ], 200);
     }
 
-    public function rimuoviNovita(int $idProdotto): void
-    {
-        $aggiornato = $this->prodottoRepository->rimuoviNovita($idProdotto);
-        if (!$aggiornato) {
-            ResponseHelper::error('Prodotto non trovato o già non presente nelle novità', 404);
-            return;
-        }
-        ResponseHelper::json([
-            'messaggio' => 'Prodotto rimosso dalle novità con successo',
-            'id_prodotto' => $idProdotto,
-            'is_novita' => 0
-        ], 200);
-    }
-
     public function getNovita(): void
     {
         $prodotti = $this->prodottoRepository->getNovita();
@@ -135,31 +121,55 @@ class ProdottoController
         }
     }
 
-    public function elimina(int $idProdotto): void
+    public function getCategory(): void
     {
+        $categorie = $this->prodottoRepository->getCategory();
+        ResponseHelper::json($categorie, 200);
+    }
+
+    public function creaSconto(): void
+    {
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input)) {
+            ResponseHelper::error('Body JSON non valido', 400);
+            return;
+        }
+        $percentuale = $input['percentuale'] ?? null;
+        $dataInizio = trim($input['data_inizio'] ?? '');
+        $dataFine = trim($input['data_fine'] ?? '');
+        $prodotti = $input['prodotti'] ?? [];
+        if ($percentuale === null || !is_numeric($percentuale) || (float) $percentuale <= 0 || (float) $percentuale > 100) {
+            ResponseHelper::error('La "percentuale" deve essere un numero compreso tra 0 (escluso) e 100', 400);
+            return;
+        }
+        $dInizio = DateTime::createFromFormat('Y-m-d', $dataInizio);
+        $dFine = DateTime::createFromFormat('Y-m-d', $dataFine);
+        if (!$dInizio || $dInizio->format('Y-m-d') !== $dataInizio || !$dFine || $dFine->format('Y-m-d') !== $dataFine) {
+            ResponseHelper::error('Le date "data_inizio" e "data_fine" devono essere nel formato YYYY-MM-DD', 400);
+            return;
+        }
+        if ($dataFine < $dataInizio) {
+            ResponseHelper::error('La "data_fine" non può essere precedente alla "data_inizio"', 400);
+            return;
+        }
+        if (!is_array($prodotti) || empty($prodotti)) {
+            ResponseHelper::error('Devi specificare almeno un ID prodotto in "prodotti"', 400);
+            return;
+        }
+        $idProdotti = array_values(array_unique(array_map('intval', $prodotti)));
         try {
-            $esito = $this->prodottoRepository->eliminaProdotto($idProdotto);
-            if (!$esito['eliminato']) {
-                ResponseHelper::error('Prodotto non trovato', 404);
-                return;
-            }
-            // Elimina il file immagine da disco solo dopo il commit sul DB
-            $percorsoImmagine = $esito['percorso_immagine'];
-            if ($percorsoImmagine !== null) {
-                $filePath = __DIR__ . '/../' . $percorsoImmagine;
-                if (is_file($filePath)) {
-                    unlink($filePath);
-                }
-            }
+            $idSconto = $this->prodottoRepository->creaScontoEAssocia([
+                'percentuale' => (float) $percentuale,
+                'data_inizio' => $dataInizio,
+                'data_fine' => $dataFine,
+            ], $idProdotti);
             ResponseHelper::json([
-                'messaggio' => 'Prodotto eliminato con successo',
-                'id_prodotto' => $idProdotto,
-            ], 200);
+                'messaggio' => 'Sconto creato e associato ai prodotti con successo',
+                'id_sconto' => $idSconto,
+                'prodotti_associati' => $idProdotti,
+            ], 201);
         } catch (mysqli_sql_exception $e) {
-            ResponseHelper::error(
-                'Impossibile eliminare il prodotto (potrebbe essere presente in ordini esistenti)',
-                409
-            );
+            ResponseHelper::error('Errore durante il salvataggio dello sconto (verifica gli ID prodotto)', 400);
         }
     }
 }

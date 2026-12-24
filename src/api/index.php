@@ -57,16 +57,6 @@ try {
         }
         exit;
     }
-    if (preg_match('#^prodotti/(\d+)/novita$#', $resource, $matches)) {
-        if ($method !== 'PATCH') {
-            header('Allow: PATCH');
-            ResponseHelper::error('Metodo non consentito', 405);
-        } else {
-            $idProdotto = (int) $matches[1];
-            (new ProdottoController(new ProdottoRepository($db)))->rimuoviNovita($idProdotto);
-        }
-        exit;
-    }
     if ($resource === 'prodotti/novita') {
         if ($method !== 'GET') {
             header('Allow: GET');
@@ -76,24 +66,64 @@ try {
         }
         exit;
     }
-    if (preg_match('#^prodotti/(\d+)$#', $resource, $matches)) {
-        $idProdotto = (int) $matches[1];
-        $controller = new ProdottoController(new ProdottoRepository($db));
-
-        if ($method === 'DELETE') {
-            $controller->elimina($idProdotto);
-        } elseif ($method === 'GET') {
-            // se hai un metodo getById($idProdotto)
-            $controller->getById($idProdotto);
+    if ($resource === 'categorie') {
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            ResponseHelper::error('Metodo non consentito', 405);
         } else {
-            header('Allow: GET, DELETE');
+            (new ProdottoController(new ProdottoRepository($db)))->getCategory();
+        }
+        exit;
+    }
+    if ($resource === 'prodotti/sconti') {
+        $controller = new ProdottoController(new ProdottoRepository($db));
+        if ($method === 'POST') {
+            $controller->creaSconto();
+        } else {
+            header('Allow: POST');
             ResponseHelper::error('Metodo non consentito', 405);
         }
         exit;
     }
     ResponseHelper::error('Endpoint non trovato', 404);
+    // index.php
+    if (preg_match('#^ordini/(\d+)/pronto$#', $resource, $matches)) {
+        $idOrdine = (int) $matches[1];
+        $controller = new OrdineController(new OrdineRepository($db));
+
+        if ($method === 'PATCH') {
+            $controller->segnaPronto($idOrdine);
+        } else {
+            header('Allow: PATCH');
+            ResponseHelper::error('Metodo non consentito', 405);
+        }
+        exit;
+    }
+
+    if (preg_match('#^ordini/(\d+)/consegnato$#', $resource, $matches)) {
+        $idOrdine = (int) $matches[1];
+        $controller = new OrdineController(new OrdineRepository($db));
+
+        if ($method === 'PATCH') {
+            $controller->segnaConsegnato($idOrdine);
+        } else {
+            header('Allow: PATCH');
+            ResponseHelper::error('Metodo non consentito', 405);
+        }
+        exit;
+    }
+    if ($resource === 'ordini/pronti-consegnati') {
+        $controller = new OrdineController(new OrdineRepository($db));
+
+        if ($method === 'GET') {
+            $controller->getProntiEConsegnati();
+        } else {
+            header('Allow: GET');
+            ResponseHelper::error('Metodo non consentito', 405);
+        }
+        exit;
+    }
 } catch (mysqli_sql_exception $e) {
-    // Gli errori di vincolo sono tipicamente dovuti a ID autore/categoria inesistenti.
     if (in_array($e->getCode(), array(1452, 1062), true)) {
         ResponseHelper::error('Riferimento a un autore o a una categoria non valido', 400);
     } else {

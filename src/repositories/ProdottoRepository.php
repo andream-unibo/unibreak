@@ -29,19 +29,6 @@ class ProdottoRepository
         return $aggiornato;
     }
 
-    public function rimuoviNovita(int $idProdotto): bool
-    {
-        $sql = "UPDATE prodotto
-                SET is_novita = 0
-                WHERE id_prodotto = ?";
-        $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('i', $idProdotto);
-        $stmt->execute();
-        $aggiornato = $stmt->affected_rows > 0;
-        $stmt->close();
-        return $aggiornato;
-    }
-
     public function getNovita(): array
     {
         $sql = "SELECT *
@@ -87,49 +74,47 @@ class ProdottoRepository
         }
     }
 
-    public function eliminaProdotto(int $idProdotto): array
+    public function getCategory(): array
+    {
+        $sql = "SELECT *
+                FROM categoria";
+        $result = $this->db->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+    public function creaScontoEAssocia(array $dati, array $idProdotti): int
     {
         $this->db->begin_transaction();
         try {
-            // 1. Controlla se il prodotto esiste e recupera il percorso immagine
-            $sqlSelect = "SELECT percorso_immagine FROM prodotto WHERE id_prodotto = ?";
-            $stmtSelect = $this->db->prepare($sqlSelect);
-            $stmtSelect->bind_param('i', $idProdotto);
-            $stmtSelect->execute();
-            $result = $stmtSelect->get_result();
-            $row = $result->fetch_assoc();
-            $stmtSelect->close();
-            if (!$row) {
-                $this->db->rollback();
-                return ['eliminato' => false, 'percorso_immagine' => null];
+            $sqlSconto = "INSERT INTO sconto (percentuale, data_inizio, data_fine)
+                          VALUES (?, ?, ?)";
+            $stmtSconto = $this->db->prepare($sqlSconto);
+            $percentuale = (float) $dati['percentuale'];
+            $dataInizio = $dati['data_inizio'];
+            $dataFine = $dati['data_fine'];
+            $stmtSconto->bind_param('dss', $percentuale, $dataInizio, $dataFine);
+            $stmtSconto->execute();
+            $idSconto = (int) $this->db->insert_id;
+            $stmtSconto->close();
+            if (!empty($idProdotti)) {
+                $sqlAssoc = "INSERT INTO prodotto_sconto (id_prodotto, id_sconto)
+                            VALUES (?, ?)";
+                $stmtAssoc = $this->db->prepare($sqlAssoc);
+                foreach ($idProdotti as $idProdotto) {
+                    $idProdInt = (int) $idProdotto;
+                    $stmtAssoc->bind_param('ii', $idProdInt, $idSconto);
+                    $stmtAssoc->execute();
+                }
+                $stmtAssoc->close();
             }
-            $sqlCat = "DELETE FROM prodotto_categoria WHERE id_prodotto = ?";
-            $stmtCat = $this->db->prepare($sqlCat);
-            $stmtCat->bind_param('i', $idProdotto);
-            $stmtCat->execute();
-            $stmtCat->close();
-            $sqlDelete = "DELETE FROM prodotto WHERE id_prodotto = ?";
-            $stmtDelete = $this->db->prepare($sqlDelete);
-            $stmtDelete->bind_param('i', $idProdotto);
-            $stmtDelete->execute();
-            $stmtDelete->close();
             $this->db->commit();
-            return [
-                'eliminato' => true,
-                'percorso_immagine' => $row['percorso_immagine'],
-            ];
+            return $idSconto;
         } catch (Throwable $e) {
             $this->db->rollback();
             throw $e;
         }
     }
-    // applica sconti, 
-    // seleziona le categorie. 
-    
-    // chiedi se il menu può farlo un altro
+
 
     // fare che aggiorni stato ordini da fare e consegnato.
-
-    // forse: pordotti disabilitabili
 
 }
