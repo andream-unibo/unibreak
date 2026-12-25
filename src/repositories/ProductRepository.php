@@ -22,7 +22,7 @@ class ProductRepository {
             LEFT JOIN prodotto_categoria pc ON p.id_prodotto = pc.id_prodotto
             LEFT JOIN categoria c ON pc.id_categoria = c.id_categoria
             LEFT JOIN sconto s 
-                ON p.id_sconto = s.id_sconto 
+                ON p.id_prodotto = s.id_prodotto 
                 AND CURDATE() BETWEEN s.data_inizio AND s.data_fine
             WHERE p.quantita_disponibile > 0
             ORDER BY c.nome, p.nome

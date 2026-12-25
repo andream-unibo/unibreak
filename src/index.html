@@ -3,31 +3,41 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Blog di Tecnologie Web</title>
-    <link rel="stylesheet" href="./css/style.css" />
+    <title>UniBreak — Menù</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/vue-router@4/dist/vue-router.global.js"></script>
     <script type="module" src="./js/app.js"></script>
 </head>
-<body>
-<div id="app">
-    <header><h1>Blog di Tecnologie Web</h1></header>
-    <nav aria-label="Navigazione principale">
-        <ul>
-            <li><router-link to="/">Home</router-link></li>
-            <li><router-link to="/archivio">Archivio</router-link></li>
-            <li><router-link to="/contatti">Contatti</router-link></li>
-            <li v-if="!auth.utente"><router-link to="/login">Login</router-link></li>
-            <li v-if="auth.utente"><router-link to="/gestione">I miei articoli</router-link></li>
-            <li v-if="auth.utente"><a href="#/" @click.prevent="esci">Logout ({{ auth.utente.nome }})</a></li>
-        </ul>
-    </nav>
-    <p v-if="errore" class="errore">{{ errore }}</p>
-    <div class="layout">
-        <main><router-view></router-view></main>
-        <sidebar></sidebar>
-    </div>
-    <footer><p>Tecnologie Web - A.A. 2026/2027</p></footer>
+<body class="bg-[#f8f7fa] text-[#1c1921] antialiased sm:py-6 sm:px-4">
+<div id="app" class="max-w-xl md:max-w-3xl mx-auto min-h-screen sm:min-h-0 bg-white sm:border sm:border-[#e5e0ec] sm:rounded-2xl px-5 py-4 sm:px-7 sm:py-6 flex flex-col">
+    <header class="flex items-center justify-between pb-3.5 mb-5 border-b border-[#e5e0ec]">
+        <router-link to="/menu" class="text-2xl font-extrabold tracking-tight text-[#5b3e7a]">
+            UniBreak
+        </router-link>
+
+        <nav aria-label="Navigazione" class="flex items-center gap-4 text-sm font-semibold text-[#5b3e7a]">
+            <router-link v-if="$route.path === '/orders'" to="/menu" class="hover:underline">
+                ‹ Menù
+            </router-link>
+            <router-link v-else-if="!auth.utente" to="/login" class="hover:underline">
+                Accedi
+            </router-link>
+            <a v-else href="#/" @click.prevent="esci" class="hover:underline">
+                Esci ({{ auth.utente.nome }})
+            </a>
+        </nav>
+    </header>
+
+    <p v-if="errore" role="alert" class="mb-4 text-sm font-semibold text-[#b84a39]">{{ errore }}</p>
+
+    <main class="flex-1">
+        <router-view></router-view>
+    </main>
+
+    <footer class="mt-8 pt-3 border-t border-[#e5e0ec] text-center text-xs text-[#6e6878]">
+        <p>UniBreak</p>
+    </footer>
 </div>
 </body>
 </html>
