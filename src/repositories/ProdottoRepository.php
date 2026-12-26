@@ -16,6 +16,25 @@ class ProdottoRepository
         return $stmt->fetch_All(MYSQLI_ASSOC);
     }
 
+    public function getAllCompleate() {
+        $sql = "SELECT
+                p.*,
+                c.id_categoria,
+                c.nome AS nome_categoria,
+                s.id_sconto,
+                s.percentuale,
+                s.data_inizio,
+                s.data_fine
+            FROM prodotto p
+            LEFT JOIN prodotto_categoria pc ON p.id_prodotto = pc.id_prodotto
+            LEFT JOIN categoria c ON pc.id_categoria = c.id_categoria
+            LEFT JOIN prodotto_sconto ps ON p.id_prodotto = ps.id_prodotto
+            LEFT JOIN sconto s ON ps.id_sconto = s.id_sconto
+            ORDER BY p.id_prodotto ASC";
+        $stmt = $this->db->query($sql);
+        return $stmt->fetch_all(MYSQLI_ASSOC);
+    }
+
     public function increment($idProdotto, $delta)
     {
         $sql = "UPDATE prodotto
@@ -113,8 +132,5 @@ class ProdottoRepository
             throw $e;
         }
     }
-
-
-    // fare che aggiorni stato ordini da fare e consegnato.
 
 }

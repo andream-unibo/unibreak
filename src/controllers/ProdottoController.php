@@ -19,6 +19,15 @@ class ProdottoController
         }
     }
 
+    public function getAllCompleate() {
+        try {
+            $prodottiCompleti = $this->prodottoRepository->getAllCompleate();
+            ResponseHelper::json($prodottiCompleti, 200);
+        } catch (Exception $e) {
+            ResponseHelper::error('Errore durante il recupero dei prodotti',500);
+        }
+    }
+
     public function increment($idProdotto, $delta)
     {
         if ($delta <= 0) {

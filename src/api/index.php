@@ -37,6 +37,18 @@ try {
         }
         exit;
     }
+    if ($resource === 'prodottiCompleti') {
+    $controller = new ProdottoController(new ProdottoRepository($db));
+        if ($method === 'GET') {
+            $controller->getAllCompleate();
+        } elseif ($method === 'POST') {
+            $controller->crea();
+        } else {
+            header('Allow: GET, POST');
+            ResponseHelper::error('Metodo non consentito', 405);
+        }
+        exit;
+    }   
     if ($resource === 'prodotti') {
         if ($method !== 'GET') {
             header('Allow: GET');
