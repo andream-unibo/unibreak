@@ -1,4 +1,3 @@
-// OrdineController.php
 <?php
 
 class OrdineController

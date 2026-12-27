@@ -45,6 +45,7 @@ CREATE TABLE tessera (
     id_tessera INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     descrizione TEXT,
+    prezzo DECIMAL(10, 2) NOT NULL,
     numero_bollini INT NOT NULL,
     percorso_immagine VARCHAR(255) DEFAULT NULL
 );

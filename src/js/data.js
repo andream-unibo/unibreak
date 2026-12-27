@@ -95,4 +95,28 @@ export async function creaSconto(sconto) {
     return dati;
 }
 
+export async function caricaTessere() {
+    return await richiestaAPI('tessere');
+}
+
+export async function caricaMieTessere() {
+    return await richiestaAPI('tessere/possedute');
+}
+
+export async function acquistaTessera(idTessera) {
+    return await richiestaAPI(`tessere/${idTessera}/acquista`, { method: 'POST' });
+}
+
+export async function usaBollino(idTesseraAcquistata) {
+    return await richiestaAPI(`tessere/${idTesseraAcquistata}/usa`, { method: 'POST' });
+}
+
+export async function creaEvento() {
+    return await richiestaAPI('eventi', { method: 'POST' });
+}
+
+export async function caricaMieiEventi() {
+    return await richiestaAPI('eventi');
+}
+
 export const modifiche = Vue.ref(0);

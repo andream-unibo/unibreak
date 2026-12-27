@@ -1,4 +1,3 @@
-// OrdineRepository.php
 <?php
 
 class OrdineRepository
