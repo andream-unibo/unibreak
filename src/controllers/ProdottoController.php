@@ -34,7 +34,8 @@ class ProdottoController
             ResponseHelper::error('La quantità deve essere un intero positivo', 400);
             return;
         }
-        $aggiornato = $this->prodottoRepository->increment($idProdotto, $delta);
+        $idGestore = 1; // TODO: rimuovere quando ci sarà l'autenticazione.
+        $aggiornato = $this->prodottoRepository->increment($idProdotto, $delta, $idGestore);
         if (!$aggiornato) {
             ResponseHelper::error('Prodotto non trovato', 404);
             return;
@@ -57,7 +58,6 @@ class ProdottoController
         $nome = trim($_POST['nome'] ?? '');
         $prezzoBase = $_POST['prezzo_base'] ?? null;
         $quantita = $_POST['quantita_disponibile'] ?? 0;
-        $novita = !empty($_POST['novita']) ? trim($_POST['novita']) : null;
         $categorie = $_POST['categorie'] ?? [];
         if ($nome === '' || $prezzoBase === null || !is_numeric($prezzoBase) || (float) $prezzoBase < 0) {
             ResponseHelper::error('Campi "nome" e "prezzo_base" validi sono obbligatori', 400);
@@ -106,14 +106,14 @@ class ProdottoController
             $percorsoImmagine = 'uploads/prodotti/' . $nomeFile;
         }
 
-        try {
+        try {   
+            $idGestore = 1;
             $idProdotto = $this->prodottoRepository->creaProdotto([
                 'nome' => $nome,
                 'prezzo_base' => (float) $prezzoBase,
                 'quantita_disponibile' => (int) $quantita,
-                'novita' => $novita,
                 'percorso_immagine' => $percorsoImmagine,
-            ], $categorie);
+            ], $categorie, $idGestore);
 
             ResponseHelper::json([
                 'messaggio' => 'Prodotto creato con successo',
@@ -138,47 +138,31 @@ class ProdottoController
 
     public function creaSconto(): void
     {
-        $input = json_decode(file_get_contents('php://input'), true);
-        if (!is_array($input)) {
-            ResponseHelper::error('Body JSON non valido', 400);
+        $data = json_decode(file_get_contents('php://input'), true);
+
+        $idProdotto  = isset($data['id_prodotto']) ? (int)$data['id_prodotto'] : 0;
+        $percentuale = $data['percentuale'] ?? null;
+        $dataInizio  = $data['data_inizio'] ?? null;
+        $dataFine    = $data['data_fine'] ?? null;
+
+        if ($idProdotto <= 0) {
+            ResponseHelper::error('Devi specificare un id_prodotto valido', 400);
             return;
         }
-        $percentuale = $input['percentuale'] ?? null;
-        $dataInizio = trim($input['data_inizio'] ?? '');
-        $dataFine = trim($input['data_fine'] ?? '');
-        $prodotti = $input['prodotti'] ?? [];
-        if ($percentuale === null || !is_numeric($percentuale) || (float) $percentuale <= 0 || (float) $percentuale > 100) {
-            ResponseHelper::error('La "percentuale" deve essere un numero compreso tra 0 (escluso) e 100', 400);
+
+        if ($percentuale === null || $percentuale <= 0 || $percentuale > 100 || empty($dataInizio) || empty($dataFine)) {
+            ResponseHelper::error('Dati dello sconto non validi o incompleti', 400);
             return;
         }
-        $dInizio = DateTime::createFromFormat('Y-m-d', $dataInizio);
-        $dFine = DateTime::createFromFormat('Y-m-d', $dataFine);
-        if (!$dInizio || $dInizio->format('Y-m-d') !== $dataInizio || !$dFine || $dFine->format('Y-m-d') !== $dataFine) {
-            ResponseHelper::error('Le date "data_inizio" e "data_fine" devono essere nel formato YYYY-MM-DD', 400);
+
+        if ($dataInizio > $dataFine) {
+            ResponseHelper::error('La data di inizio non può essere successiva alla data di fine', 400);
             return;
         }
-        if ($dataFine < $dataInizio) {
-            ResponseHelper::error('La "data_fine" non può essere precedente alla "data_inizio"', 400);
-            return;
-        }
-        if (!is_array($prodotti) || empty($prodotti)) {
-            ResponseHelper::error('Devi specificare almeno un ID prodotto in "prodotti"', 400);
-            return;
-        }
-        $idProdotti = array_values(array_unique(array_map('intval', $prodotti)));
-        try {
-            $idSconto = $this->prodottoRepository->creaScontoEAssocia([
-                'percentuale' => (float) $percentuale,
-                'data_inizio' => $dataInizio,
-                'data_fine' => $dataFine,
-            ], $idProdotti);
-            ResponseHelper::json([
-                'messaggio' => 'Sconto creato e associato ai prodotti con successo',
-                'id_sconto' => $idSconto,
-                'prodotti_associati' => $idProdotti,
-            ], 201);
-        } catch (mysqli_sql_exception $e) {
-            ResponseHelper::error('Errore durante il salvataggio dello sconto (verifica gli ID prodotto)', 400);
-        }
+
+        // Chiama il repository passando il singolo $idProdotto
+        $idGestore = 1; // TODO: va modificato con quello effettivo una volta loggato.
+        $idSconto = $this->prodottoRepository->creaSconto($idProdotto, $percentuale, $dataInizio, $dataFine, $idGestore);
+        ResponseHelper::json(['id_sconto' => $idSconto], 201);
     }
 }

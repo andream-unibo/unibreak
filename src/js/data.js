@@ -28,7 +28,8 @@ export function adattaProdottiCompleti(righe) {
         categorie: r.categorie ? r.categorie.split(',').map(c => c.trim()) : [],
         percentuale: r.percentuale !== null && r.percentuale !== undefined ? Number(r.percentuale) : null,
         dataInizio: r.data_inizio || null,
-        dataFine: r.data_fine || null
+        dataFine: r.data_fine || null,
+        immagine: r.percorso_immagine || null
     }));
 }
 
@@ -60,20 +61,35 @@ export async function creaProdotto(prodotto) {
     formData.append('prezzo_base', prodotto.prezzo_base);
     formData.append('quantita_disponibile', prodotto.quantita_disponibile);
 
-    if (prodotto.novita) {
-        formData.append('novita', prodotto.novita);
-    }
-
-    // Il tuo PHP accetta sia una stringa separata da virgole sia categorie[]
-    formData.append('categorie', prodotto.categorie.join(','));
-
     if (prodotto.immagine) {
         formData.append('immagine', prodotto.immagine);
     }
 
-    const dati = await richiestaAPI('prodotti', {
+    // Per le categorie (array di ID)
+    prodotto.categorie.forEach(idCat => {
+        formData.append('categorie[]', idCat);
+    });
+
+    const response = await fetch('/api/prodotti', { // usa il tuo URL reale
         method: 'POST',
         body: formData
+        // NON mettere headers: { 'Content-Type': 'multipart/form-data' }
+    });
+
+    const dati = await response.json();
+    if (!response.ok) {
+        throw new Error(dati.errore || 'Errore durante la creazione del prodotto');
+    }
+
+    modifiche.value++;
+    return dati;
+}
+
+export async function creaSconto(sconto) {
+    const dati = await richiestaAPI('prodotti/sconti', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sconto)
     });
     modifiche.value++;
     return dati;

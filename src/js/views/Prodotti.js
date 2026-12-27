@@ -3,7 +3,8 @@ import {
     caricaCategorie,
     aggiornaQuantitaProdotto,
     creaProdotto,
-    modifiche
+    modifiche,
+    creaSconto
 } from '../data.js';
 
 export const Prodotti = {
@@ -16,10 +17,16 @@ export const Prodotti = {
             mostraFormProdotto: false,
             nuovoProdotto: {
                 nome: '',
-                descrizione: '',
                 prezzo_base: 0,
-                quantita: 0,
-                categorie: [] // conterrà gli id_categoria selezionati, es. [1, 3]
+                quantita_disponibile: 0,
+                immagine: null,
+                categorie: []
+            },
+            prodottoScontoId: null,
+            nuovoSconto: {
+                percentuale: 10,
+                data_inizio: '',
+                data_fine: ''
             }
         };
     },
@@ -37,6 +44,36 @@ export const Prodotti = {
         await this.carica();
     },
     methods: {
+        calcolaPrezzoScontato(prezzo, percentuale) {
+            const p = Number(prezzo);
+            const perc = Number(percentuale);
+            return p - (p * perc / 100);
+        },
+        apriFormSconto(prodotto) {
+            const oggi = new Date().toISOString().split('T')[0];
+            this.prodottoScontoId = prodotto.id;
+            this.nuovoSconto = {
+                percentuale: 10,
+                data_inizio: oggi,
+                data_fine: oggi
+            };
+        },
+        chiudiFormSconto() {
+            this.prodottoScontoId = null;
+        },
+        async salvaSconto(prodotto) {
+            try {
+                await creaSconto({
+                    id_prodotto: prodotto.id,
+                    percentuale: this.nuovoSconto.percentuale,
+                    data_inizio: this.nuovoSconto.data_inizio,
+                    data_fine: this.nuovoSconto.data_fine
+                });
+                this.chiudiFormSconto();
+            } catch (e) {
+                alert('Errore durante il salvataggio dello sconto: ' + e.message);
+            }
+        },
         async apriFormProdotto() {
             this.errore = '';
             this.mostraFormProdotto = true;
@@ -101,17 +138,6 @@ export const Prodotti = {
         },
         selezionaImmagine(event) {
             this.nuovoProdotto.immagine = event.target.files[0] || null;
-        },
-        chiudiFormProdotto() {
-            this.mostraFormProdotto = false;
-            this.nuovoProdotto = {
-                nome: '',
-                prezzo_base: 0,
-                quantita_disponibile: 0,
-                novita: '',
-                immagine: null,
-                categorie: []
-            };
         }
     },
     template: `
@@ -123,78 +149,124 @@ export const Prodotti = {
             <p v-else-if="!prodotti.length" class="stato">Nessun prodotto disponibile.</p>
 
             <li v-for="p in prodotti" :key="p.id">
-                <strong>#{{ p.id }} {{ p.nome }}</strong>
-                — {{ formattaPrezzo(p.prezzo) }}
-                | Categorie: {{ p.categorie.length ? p.categorie.join(', ') : 'Nessuna' }}
-                <template v-if="p.percentuale !== null">
-                    | Sconto: -{{ p.percentuale }}% ({{ p.dataInizio }} - {{ p.dataFine }})
-                </template>
-                <template v-else>
-                    | Sconto: Nessuno
-                </template>
+    <img
+        v-if="p.immagine"
+        :src="p.immagine.startsWith('/') ? p.immagine : '/' + p.immagine"
+        :alt="p.nome"
+        style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px; margin-right: 10px; vertical-align: middle;"
+    />
+    <strong>#{{ p.id }} {{ p.nome }}</strong>
+    —
+    <template v-if="p.percentuale !== null">
+        <del style="color: #777; margin-right: 4px;">{{ formattaPrezzo(p.prezzo) }}</del>
+        <strong>{{ formattaPrezzo(calcolaPrezzoScontato(p.prezzo, p.percentuale)) }}</strong>
+    </template>
+    <template v-else>
+        {{ formattaPrezzo(p.prezzo) }}
+    </template>
 
-                <div>
-                    Quantità attuale: {{ p.quantita }} |
-                    <button type="button" @click="decrementa(p)" :disabled="p.nuovaQuantita <= 0">-</button>
-                    <span> {{ p.nuovaQuantita }} </span>
-                    <button type="button" @click="incrementa(p)">+</button>
-                    <button
-                        type="button"
-                        @click="applicaQuantita(p)"
-                        :disabled="p.nuovaQuantita === p.quantita"
-                    >
-                        Applica
-                    </button>
-                </div>
-            </li>
+    | Categorie: {{ p.categorie.length ? p.categorie.join(', ') : 'Nessuna' }}
+
+    <template v-if="p.percentuale !== null">
+        | Sconto: -{{ p.percentuale }}% ({{ p.dataInizio }} - {{ p.dataFine }})
+    </template>
+    <template v-else>
+        |
+        <button type="button" @click="apriFormSconto(p)">
+            Aggiungi sconto
+        </button>
+    </template>
+
+    <!-- Form inline per aggiungere lo sconto al singolo prodotto -->
+    <form
+        v-if="prodottoScontoId === p.id"
+        @submit.prevent="salvaSconto(p)"
+        style="margin: 8px 0; padding: 8px; border: 1px solid #ccc; border-radius: 6px;"
+    >
+        <label>
+            Percentuale (%):
+            <input
+                type="number"
+                min="1"
+                max="100"
+                step="0.01"
+                v-model.number="nuovoSconto.percentuale"
+                required
+            />
+        </label>
+        <label style="margin-left: 10px;">
+            Inizio:
+            <input type="date" v-model="nuovoSconto.data_inizio" required />
+        </label>
+        <label style="margin-left: 10px;">
+            Fine:
+            <input type="date" v-model="nuovoSconto.data_fine" :min="nuovoSconto.data_inizio" required />
+        </label>
+        <span style="margin-left: 10px; color: #555;" v-if="nuovoSconto.percentuale > 0">
+            (Anteprima: {{ formattaPrezzo(calcolaPrezzoScontato(p.prezzo, nuovoSconto.percentuale)) }})
+        </span>
+        <div style="margin-top: 6px;">
+            <button type="submit">Salva sconto</button>
+            <button type="button" @click="chiudiFormSconto">Annulla</button>
+        </div>
+    </form>
+
+    <div>
+        Quantità attuale: {{ p.quantita }} |
+        <button type="button" @click="decrementa(p)" :disabled="p.nuovaQuantita <= 0">-</button>
+        <span> {{ p.nuovaQuantita }} </span>
+        <button type="button" @click="incrementa(p)">+</button>
+        <button
+            type="button"
+            @click="applicaQuantita(p)"
+            :disabled="p.nuovaQuantita === p.quantita"
+        >
+            Applica
+        </button>
+    </div>
+</li>
 
             <div class="azioni-fondo">
                 <button type="button" @click="apriFormProdotto">Aggiungi prodotto</button>
-                <button type="button" disabled title="Da implementare">Aggiungi sconto</button>
             </div>
 
             <form v-if="mostraFormProdotto" @submit.prevent="salvaProdotto" class="form-nuovo-prodotto">
-    <h3>Nuovo prodotto</h3>
+                <h3>Nuovo prodotto</h3>
 
-    <div>
-        <label for="nome">Nome:</label>
-        <input id="nome" type="text" v-model.trim="nuovoProdotto.nome" required />
-    </div>
+                <div>
+                    <label for="nome">Nome:</label>
+                    <input id="nome" type="text" v-model.trim="nuovoProdotto.nome" required />
+                </div>
 
-    <div>
-        <label for="prezzo">Prezzo (€):</label>
-        <input id="prezzo" type="number" step="0.01" min="0" v-model.number="nuovoProdotto.prezzo_base" required />
-    </div>
+                <div>
+                    <label for="prezzo">Prezzo (€):</label>
+                    <input id="prezzo" type="number" step="0.01" min="0" v-model.number="nuovoProdotto.prezzo_base" required />
+                </div>
 
-    <div>
-        <label for="quantita">Quantità disponibile:</label>
-        <input id="quantita" type="number" min="0" v-model.number="nuovoProdotto.quantita_disponibile" required />
-    </div>
+                <div>
+                    <label for="quantita">Quantità disponibile:</label>
+                    <input id="quantita" type="number" min="0" v-model.number="nuovoProdotto.quantita_disponibile" required />
+                </div>
 
-    <div>
-        <label for="novita">Novità (opzionale):</label>
-        <input id="novita" type="text" v-model.trim="nuovoProdotto.novita" />
-    </div>
+                <div>
+                    <label for="immagine">Immagine (JPG, PNG, WebP - opzionale):</label>
+                    <input id="immagine" type="file" accept="image/jpeg,image/png,image/webp" @change="selezionaImmagine" />
+                </div>
 
-    <div>
-        <label for="immagine">Immagine (JPG, PNG, WebP - opzionale):</label>
-        <input id="immagine" type="file" accept="image/jpeg,image/png,image/webp" @change="selezionaImmagine" />
-    </div>
+                <fieldset>
+                    <legend>Categorie</legend>
+                    <p v-if="!categorieDisponibili.length">Nessuna categoria disponibile.</p>
+                    <label v-for="c in categorieDisponibili" :key="c.id" style="margin-right: 1rem;">
+                        <input type="checkbox" :value="c.id" v-model="nuovoProdotto.categorie" />
+                        {{ c.nome }}
+                    </label>
+                </fieldset>
 
-    <fieldset>
-        <legend>Categorie</legend>
-        <p v-if="!categorieDisponibili.length">Nessuna categoria disponibile.</p>
-        <label v-for="c in categorieDisponibili" :key="c.id" style="margin-right: 1rem;">
-            <input type="checkbox" :value="c.id" v-model="nuovoProdotto.categorie" />
-            {{ c.nome }}
-        </label>
-    </fieldset>
-
-    <div style="margin-top: 0.75rem;">
-        <button type="submit">Salva prodotto</button>
-        <button type="button" @click="chiudiFormProdotto">Annulla</button>
-    </div>
-</form>
+                <div style="margin-top: 0.75rem;">
+                    <button type="submit">Salva prodotto</button>
+                    <button type="button" @click="chiudiFormProdotto">Annulla</button>
+                </div>
+            </form>
         </section>
     `
 };
