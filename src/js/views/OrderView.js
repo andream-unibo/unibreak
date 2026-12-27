@@ -1,33 +1,63 @@
 import { cart } from '../cart.js';
 import { auth } from '../auth.js';
+import CardPaymentForm from '../components/CardPaymentForm.js';
+import OrderReceipt from '../components/OrderReceipt.js';
+import { formatPrice } from '../utils.js';
+
+const ORARIO_APERTURA = '08:00';
+const ORARIO_CHIUSURA = '19:00';
 
 export default {
+    components: {
+        CardPaymentForm,
+        OrderReceipt
+    },
+
     data() {
         return {
             cart,
             auth,
-            ritiro: 'bancone',       // 'tavolo' | 'bancone'
+            ritiro: 'bancone',
+            consumazione: 'asporto',
             numTavolo: '',
-            quando: 'subito',        // 'subito' | 'programma'
+            quando: 'subito',
             oraProgrammata: '',
-            metodoPagamento: 'carta', // 'carta' | 'bancone'
+            metodoPagamento: 'carta',
+            pickupName: '',
+            showCardStep: false,
             submitting: false,
             error: null,
-            confirmedOrder: null,    // { id, total, items, ritiro, numTavolo, metodoPagamento, ora }
-            showReceipt: false
+            confirmedOrder: null
         };
     },
 
     computed: {
         isEmpty() {
             return this.cart.getTotalItems() === 0;
+        },
+
+        availableSlots() {
+            const toMinutes = (hhmm) => {
+                const [h, m] = hhmm.split(':').map(Number);
+                return h * 60 + m;
+            };
+
+            const start = toMinutes(ORARIO_APERTURA) + 15;
+            const end = toMinutes(ORARIO_CHIUSURA) - 15;
+            const slots = [];
+
+            for (let mins = start; mins <= end; mins += 15) {
+                const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+                const mm = String(mins % 60).padStart(2, '0');
+                slots.push(`${hh}:${mm}`);
+            }
+
+            return slots;
         }
     },
 
     methods: {
-        formatPrice(value) {
-            return '€ ' + Number(value).toFixed(2).replace('.', ',');
-        },
+        formatPrice,
 
         getCurrentPickupTime() {
             const now = new Date(Date.now() + 10 * 60 * 1000);
@@ -36,7 +66,7 @@ export default {
             return `${hh}:${mm}`;
         },
 
-        async submitOrder() {
+        handleSummarySubmit() {
             this.error = null;
 
             if (this.isEmpty) {
@@ -49,15 +79,32 @@ export default {
                 return;
             }
 
-            if (this.quando === 'programma' && !this.oraProgrammata) {
-                this.error = 'Seleziona un orario di ritiro.';
+            if (this.ritiro === 'bancone' && this.quando === 'programma' && !this.oraProgrammata) {
+                this.error = 'Seleziona uno slot orario di ritiro.';
                 return;
             }
 
-            const oraRitiro = this.quando === 'subito'
+            if (!this.auth.utente && !this.pickupName.trim()) {
+                this.error = 'Inserisci un nome per il ritiro.';
+                return;
+            }
+
+            if (!this.auth.utente && this.metodoPagamento === 'carta') {
+                this.showCardStep = true;
+                return;
+            }
+
+            this.sendOrderToServer();
+        },
+
+        async sendOrderToServer(cardHolder = '') {
+            this.error = null;
+
+            const oraRitiro = (this.ritiro === 'tavolo' || this.quando === 'subito')
                 ? this.getCurrentPickupTime()
                 : this.oraProgrammata;
 
+            const isAsporto = this.ritiro === 'bancone' && this.consumazione === 'asporto';
             const total = Number(this.cart.getTotalPrice().toFixed(2));
 
             const receiptItems = [
@@ -66,9 +113,9 @@ export default {
             ];
 
             const payload = {
-                nome_ritiro: this.auth.utente?.nome || 'Ospite',
+                nome_ritiro: this.auth.utente?.nome || this.pickupName.trim() || cardHolder || 'Ospite',
                 ora_ritiro: oraRitiro,
-                da_asporto: this.ritiro === 'bancone',
+                da_asporto: isAsporto,
                 num_tavolo: this.ritiro === 'tavolo' ? Number(this.numTavolo) : null,
                 metodo_pagamento: this.metodoPagamento,
                 prezzo_totale: total,
@@ -101,10 +148,12 @@ export default {
                     total,
                     items: receiptItems,
                     ritiro: this.ritiro,
+                    daAsporto: isAsporto,
                     numTavolo: this.numTavolo,
                     metodoPagamento: this.metodoPagamento,
                     ora: oraRitiro
                 };
+                this.showCardStep = false;
                 this.cart.clear();
             } catch (err) {
                 this.error = err.message || 'Errore di rete durante l\'invio dell\'ordine';
@@ -116,72 +165,12 @@ export default {
 
     template: `
         <section>
-            <!-- Stato 1: DOPO IL PAGAMENTO / CONFERMA -->
-            <div v-if="confirmedOrder" class="border border-[#e5e0ec] rounded-2xl p-5 bg-white space-y-4">
-                <div class="space-y-1.5">
-                    <h1 class="text-lg font-bold text-[#1c1921] flex items-center gap-2">
-                        <span class="text-[#5b3e7a]" aria-hidden="true">✓</span>
-                        Ordine confermato
-                    </h1>
-                    <p class="text-sm font-bold text-[#1c1921]">
-                        {{ confirmedOrder.metodoPagamento === 'carta' ? 'Pagamento riuscito' : 'Da pagare al bancone' }}
-                        · {{ formatPrice(confirmedOrder.total) }}
-                    </p>
-                    <p class="text-sm text-[#6e6878]">
-                        <span v-if="confirmedOrder.ritiro === 'bancone'">
-                            Ti avvisiamo quando puoi ritirare al bancone.
-                        </span>
-                        <span v-else>
-                            Porteremo l'ordine al tavolo {{ confirmedOrder.numTavolo }}.
-                        </span>
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    @click="showReceipt = !showReceipt"
-                    class="w-full py-2.5 px-4 rounded-xl border border-[#e5e0ec] bg-white hover:bg-[#f2ecf8] text-sm font-semibold text-[#1c1921] transition"
-                >
-                    {{ showReceipt ? 'Nascondi scontrino' : 'Visualizza scontrino' }}
-                </button>
-
-                <!-- Scontrino espandibile -->
-                <div v-if="showReceipt" class="rounded-xl bg-[#f8f7fa] border border-[#e5e0ec] p-3.5 text-sm space-y-2">
-                    <div class="flex justify-between text-xs text-[#6e6878]">
-                        <span>Ordine #{{ confirmedOrder.id }}</span>
-                        <span>Ritiro previsto: {{ confirmedOrder.ora }}</span>
-                    </div>
-                    <ul class="space-y-1 pt-1 border-t border-[#e5e0ec]">
-                        <li v-for="(item, idx) in confirmedOrder.items" :key="idx" class="flex justify-between">
-                            <span>{{ item.qta }} × {{ item.nome }}</span>
-                            <span class="font-semibold">{{ formatPrice(item.subtotale) }}</span>
-                        </li>
-                    </ul>
-                    <div class="flex justify-between pt-2 border-t border-[#e5e0ec] font-bold">
-                        <span>Totale</span>
-                        <span class="text-[#5b3e7a]">{{ formatPrice(confirmedOrder.total) }}</span>
-                    </div>
-                </div>
-
-                <div v-if="!auth.utente" class="pt-3 border-t border-[#e5e0ec] space-y-2.5">
-                    <p class="text-xs text-[#6e6878]">
-                        Vuoi ritrovare i tuoi scontrini? Puoi salvarli creando un account.
-                    </p>
-                    <router-link
-                        to="/login"
-                        class="block w-full text-center py-2.5 px-4 rounded-xl border border-[#e5e0ec] bg-white hover:bg-[#f2ecf8] text-sm font-semibold text-[#1c1921] transition"
-                    >
-                        Crea account
-                    </router-link>
-                </div>
-
-                <router-link
-                    to="/menu"
-                    class="block w-full text-center text-xs font-semibold text-[#5b3e7a] hover:underline pt-1"
-                >
-                    ← Torna al menù
-                </router-link>
-            </div>
+            <!-- Stato 1: CONFERMA E SCONTRINO -->
+            <OrderReceipt
+                v-if="confirmedOrder"
+                :order="confirmedOrder"
+                :is-logged-in="Boolean(auth.utente)"
+            />
 
             <!-- Stato 2: CARRELLO VUOTO -->
             <div v-else-if="isEmpty" class="border border-[#e5e0ec] rounded-2xl p-6 text-center space-y-3">
@@ -194,8 +183,18 @@ export default {
                 </router-link>
             </div>
 
-            <!-- Stato 3: RIEPILOGO ORDINE -->
-            <form v-else @submit.prevent="submitOrder" class="space-y-5">
+            <!-- Stato 3: INSERIMENTO DATI CARTA (ospite) -->
+            <CardPaymentForm
+                v-else-if="showCardStep"
+                :total="cart.getTotalPrice()"
+                :submitting="submitting"
+                :server-error="error"
+                @back="showCardStep = false; error = null"
+                @confirm="sendOrderToServer"
+            />
+
+            <!-- Stato 4: RIEPILOGO ORDINE -->
+            <form v-else @submit.prevent="handleSummarySubmit" class="space-y-5">
                 <header>
                     <h1 class="text-2xl font-bold text-[#1c1921]">Riepilogo ordine</h1>
                     <p class="text-sm text-[#6e6878]">Controlla cosa hai scelto prima di pagare.</p>
@@ -228,7 +227,7 @@ export default {
                     <div class="grid grid-cols-2 gap-2.5">
                         <button
                             type="button"
-                            @click="ritiro = 'tavolo'"
+                            @click="ritiro = 'tavolo'; quando = 'subito'; oraProgrammata = ''"
                             :aria-pressed="ritiro === 'tavolo'"
                             :class="[
                                 'py-2.5 px-3.5 rounded-xl text-sm text-left border transition',
@@ -253,12 +252,9 @@ export default {
                             Al bancone
                         </button>
                     </div>
-                    <p class="text-xs text-[#6e6878]">
-                        Al tavolo ti chiederemo il numero. Al bancone ti avvisiamo quando è pronto.
-                    </p>
 
-                    <div v-if="ritiro === 'tavolo'" class="pt-1">
-                        <label for="num-tavolo" class="block text-xs font-semibold text-[#6e6878] mb-1">
+                    <div v-if="ritiro === 'tavolo'" class="pt-1 space-y-1">
+                        <label for="num-tavolo" class="block text-xs font-semibold text-[#6e6878]">
                             Numero del tavolo
                         </label>
                         <input
@@ -270,10 +266,42 @@ export default {
                             class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
                         />
                     </div>
+
+                    <div v-else class="pt-1 space-y-1.5">
+                        <span class="block text-xs font-semibold text-[#6e6878]">Consumazione</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                @click="consumazione = 'asporto'"
+                                :aria-pressed="consumazione === 'asporto'"
+                                :class="[
+                                    'py-1.5 px-3.5 rounded-lg text-sm border transition',
+                                    consumazione === 'asporto'
+                                        ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
+                                        : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                ]"
+                            >
+                                Da portare via
+                            </button>
+                            <button
+                                type="button"
+                                @click="consumazione = 'qui'"
+                                :aria-pressed="consumazione === 'qui'"
+                                :class="[
+                                    'py-1.5 px-3.5 rounded-lg text-sm border transition',
+                                    consumazione === 'qui'
+                                        ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
+                                        : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                ]"
+                            >
+                                Da mangiare qui
+                            </button>
+                        </div>
+                    </div>
                 </fieldset>
 
-                <!-- Quando -->
-                <fieldset class="space-y-2">
+                <!-- Quando (solo per ritiro al bancone) -->
+                <fieldset v-if="ritiro === 'bancone'" class="space-y-2">
                     <legend class="text-xs font-semibold text-[#1c1921]">Quando</legend>
                     <div class="flex flex-wrap gap-2">
                         <button
@@ -306,16 +334,34 @@ export default {
 
                     <div v-if="quando === 'programma'" class="pt-1">
                         <label for="ora-ritiro" class="block text-xs font-semibold text-[#6e6878] mb-1">
-                            Orario di ritiro
+                            Scegli uno slot (ogni 15 min)
                         </label>
-                        <input
+                        <select
                             id="ora-ritiro"
                             v-model="oraProgrammata"
-                            type="time"
-                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
-                        />
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] bg-white focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                        >
+                            <option value="" disabled>Seleziona un orario...</option>
+                            <option v-for="slot in availableSlots" :key="slot" :value="slot">
+                                {{ slot }}
+                            </option>
+                        </select>
                     </div>
                 </fieldset>
+
+                <!-- Nome per il ritiro (solo per utenti non registrati) -->
+                <div v-if="!auth.utente">
+                    <label for="nome-ritiro" class="block text-xs font-semibold text-[#1c1921] mb-1">
+                        Nome per il ritiro
+                    </label>
+                    <input
+                        id="nome-ritiro"
+                        v-model="pickupName"
+                        type="text"
+                        placeholder="Es. Mario"
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                    />
+                </div>
 
                 <!-- Metodo di pagamento -->
                 <fieldset class="space-y-2">

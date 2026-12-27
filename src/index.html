@@ -20,12 +20,15 @@
             <router-link v-if="$route.path === '/orders'" to="/menu" class="hover:underline">
                 ‹ Menù
             </router-link>
-            <router-link v-else-if="!auth.utente" to="/login" class="hover:underline">
-                Accedi
-            </router-link>
-            <a v-else href="#/" @click.prevent="esci" class="hover:underline">
-                Esci ({{ auth.utente.nome }})
-            </a>
+            <template v-else>
+                <router-link to="/my-orders" class="hover:underline">Ordini</router-link>
+                <router-link v-if="!auth.utente" to="/login" class="hover:underline">
+                    Accedi
+                </router-link>
+                <a v-else href="#/" @click.prevent="esci" class="hover:underline">
+                    Esci ({{ auth.utente.nome }})
+                </a>
+            </template>
         </nav>
     </header>
 

@@ -1,6 +1,14 @@
 import { cart } from '../cart.js';
+import { formatPrice } from '../utils.js';
+import ProductCard from '../components/ProductCard.js';
+import QuantitySelector from '../components/QuantitySelector.js';
 
 export default {
+    components: {
+        ProductCard,
+        QuantitySelector
+    },
+
     data() {
         return {
             cart,
@@ -9,7 +17,6 @@ export default {
             menus: [],
             searchQuery: '',
             selectedTab: 'all',
-            brokenImages: {},
             loading: true,
             error: null
         };
@@ -52,12 +59,7 @@ export default {
     },
 
     methods: {
-        formatPrice(value) {
-            return Number(value).toFixed(2).replace('.', ',') + ' €';
-        },
-        markImageBroken(id) {
-            this.brokenImages[id] = true;
-        }
+        formatPrice
     },
 
     async mounted() {
@@ -180,93 +182,32 @@ export default {
                         <p class="text-sm font-bold text-[#5b3e7a] mt-1.5">{{ formatPrice(menu.prezzo_menu) }}</p>
                     </div>
 
-                    <div class="flex items-center justify-between mt-3">
-                        <button
-                            type="button"
-                            :disabled="cart.getMenuQty(menu.id_menu) === 0"
-                            @click="cart.removeMenu(menu.id_menu)"
-                            :aria-label="'Rimuovi ' + menu.menu_name"
-                            class="w-9 h-9 rounded-lg border border-[#e5e0ec] flex items-center justify-center text-lg font-semibold disabled:opacity-35 hover:bg-[#f2ecf8] hover:border-[#5b3e7a] hover:text-[#5b3e7a]"
-                        >−</button>
-                        <span class="text-sm font-bold">{{ cart.getMenuQty(menu.id_menu) }}</span>
-                        <button
-                            type="button"
-                            @click="cart.addMenu(menu)"
-                            :aria-label="'Aggiungi ' + menu.menu_name"
-                            class="w-9 h-9 rounded-lg border border-[#e5e0ec] flex items-center justify-center text-lg font-semibold hover:bg-[#f2ecf8] hover:border-[#5b3e7a] hover:text-[#5b3e7a]"
-                        >+</button>
-                    </div>
+                    <QuantitySelector
+                        :qty="cart.getMenuQty(menu.id_menu)"
+                        :item-name="menu.menu_name"
+                        @add="cart.addMenu(menu)"
+                        @remove="cart.removeMenu(menu.id_menu)"
+                    />
                 </article>
             </div>
 
-            <!-- Griglia PRODOTTI (2 colonne su mobile, 3 su PC) -->
+            <!-- Griglia PRODOTTI -->
             <div v-else class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
                 <p v-if="filteredProducts.length === 0" class="col-span-full text-sm text-[#6e6878]">
                     Nessun prodotto trovato.
                 </p>
 
-                <article
+                <ProductCard
                     v-for="product in filteredProducts"
                     :key="product.id_prodotto"
-                    class="bg-white border border-[#e5e0ec] rounded-2xl p-3.5 shadow-sm flex flex-col justify-between"
-                >
-                    <div>
-                        <!-- Spazio grigio per l'immagine con badge sopra -->
-                        <div class="relative aspect-[4/3] w-full rounded-xl bg-gray-200 overflow-hidden flex items-center justify-center mb-3">
-                            <div class="absolute top-2 left-2 flex gap-1 z-10">
-                                <span v-if="Number(product.is_novita) === 1" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#2e7d5b] text-white">
-                                    Novità
-                                </span>
-                                <span v-if="product.discount_percentage > 0" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#b84a39] text-white">
-                                    Sconto -{{ product.discount_percentage }}%
-                                </span>
-                            </div>
-
-                            <img
-                                v-if="product.percorso_immagine && !brokenImages[product.id_prodotto]"
-                                :src="product.percorso_immagine"
-                                :alt="product.nome"
-                                @error="markImageBroken(product.id_prodotto)"
-                                class="w-full h-full object-cover"
-                            />
-                            <span v-else class="text-xs font-medium text-gray-400">Immagine</span>
-                        </div>
-
-                        <h2 class="font-bold text-sm text-[#1c1921] leading-snug">
-                            {{ product.nome }}
-                        </h2>
-
-                        <div class="flex items-baseline gap-1.5 mt-1">
-                            <span class="text-sm font-bold text-[#5b3e7a]">
-                                {{ formatPrice(product.final_price) }}
-                            </span>
-                            <span v-if="product.discount_percentage > 0" class="text-xs text-[#9b95a6] line-through">
-                                {{ formatPrice(product.prezzo_base) }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Controlli - 0 + -->
-                    <div class="flex items-center justify-between mt-3">
-                        <button
-                            type="button"
-                            :disabled="cart.getProductQty(product.id_prodotto) === 0"
-                            @click="cart.removeProduct(product.id_prodotto)"
-                            :aria-label="'Rimuovi ' + product.nome"
-                            class="w-9 h-9 rounded-lg border border-[#e5e0ec] flex items-center justify-center text-lg font-semibold disabled:opacity-35 hover:bg-[#f2ecf8] hover:border-[#5b3e7a] hover:text-[#5b3e7a]"
-                        >−</button>
-                        <span class="text-sm font-bold">{{ cart.getProductQty(product.id_prodotto) }}</span>
-                        <button
-                            type="button"
-                            @click="cart.addProduct(product)"
-                            :aria-label="'Aggiungi ' + product.nome"
-                            class="w-9 h-9 rounded-lg border border-[#e5e0ec] flex items-center justify-center text-lg font-semibold hover:bg-[#f2ecf8] hover:border-[#5b3e7a] hover:text-[#5b3e7a]"
-                        >+</button>
-                    </div>
-                </article>
+                    :product="product"
+                    :qty="cart.getProductQty(product.id_prodotto)"
+                    @add="cart.addProduct(product)"
+                    @remove="cart.removeProduct(product.id_prodotto)"
+                />
             </div>
 
-            <!-- Riepilogo e bottone Vai al riepilogo (compare appena premi +) -->
+            <!-- Riepilogo e bottone Vai al riepilogo -->
             <div v-if="cart.getTotalItems() > 0" class="sticky bottom-3 bg-white/95 backdrop-blur border border-[#e5e0ec] rounded-xl p-3.5 shadow-md flex flex-col gap-2.5">
                 <p class="text-sm font-bold text-[#1c1921]">
                     {{ cart.getTotalItems() }}
