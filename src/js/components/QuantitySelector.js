@@ -7,20 +7,20 @@ export default {
     emits: ['add', 'remove'],
 
     template: `
-        <div class="flex items-center justify-between mt-3">
+        <div class="flex items-center justify-between mt-3 bg-[#5b3e7a] text-white rounded-xl p-1">
             <button
                 type="button"
                 :disabled="qty === 0"
                 @click="$emit('remove')"
                 :aria-label="'Rimuovi ' + itemName"
-                class="w-9 h-9 rounded-lg border border-[#e5e0ec] flex items-center justify-center text-lg font-semibold disabled:opacity-35 hover:bg-[#f2ecf8] hover:border-[#5b3e7a] hover:text-[#5b3e7a]"
+                class="w-8 h-8 rounded-lg flex items-center justify-center text-lg font-semibold disabled:opacity-35 hover:bg-[#462d61] transition"
             >−</button>
             <span class="text-sm font-bold">{{ qty }}</span>
             <button
                 type="button"
                 @click="$emit('add')"
                 :aria-label="'Aggiungi ' + itemName"
-                class="w-9 h-9 rounded-lg border border-[#e5e0ec] flex items-center justify-center text-lg font-semibold hover:bg-[#f2ecf8] hover:border-[#5b3e7a] hover:text-[#5b3e7a]"
+                class="w-8 h-8 rounded-lg flex items-center justify-center text-lg font-semibold hover:bg-[#462d61] transition"
             >+</button>
         </div>
     `
