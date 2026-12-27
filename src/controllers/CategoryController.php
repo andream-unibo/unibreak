@@ -2,7 +2,7 @@
 class CategoryController {
     private CategoryRepository $categoryRepository;
 
-    public function __construct(PDO $db) {
+    public function __construct(mysqli $db) {
         $this->categoryRepository = new CategoryRepository($db);
     }
 

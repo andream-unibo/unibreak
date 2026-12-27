@@ -3,7 +3,7 @@
 class ProductController {
     private ProductRepository $productRepository;
 
-    public function __construct(PDO $db) {
+    public function __construct(mysqli $db) {
         $this->productRepository = new ProductRepository($db);
     }
 

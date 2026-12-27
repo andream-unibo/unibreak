@@ -2,7 +2,7 @@
 class MenuController {
     private MenuRepository $menuRepository;
 
-    public function __construct(PDO $db) {
+    public function __construct(mysqli $db) {
         $this->menuRepository = new MenuRepository($db);
     }
 

@@ -2,7 +2,7 @@
 class OrderController {
     private OrderRepository $orderRepository;
 
-    public function __construct(PDO $db) {
+    public function __construct(mysqli $db) {
         $this->orderRepository = new OrderRepository($db);
     }
 
