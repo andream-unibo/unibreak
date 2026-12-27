@@ -1,8 +1,8 @@
 <?php
 class MenuRepository {
-    private PDO $db;
+    private mysqli $db;
 
-    public function __construct(PDO $db) {
+    public function __construct(mysqli $db) {
         $this->db = $db;
     }
 
@@ -20,7 +20,7 @@ class MenuRepository {
             JOIN prodotto p ON mp.id_prodotto = p.id_prodotto
             ORDER BY m.id_menu, p.nome
         ";
-        $stmt = $this->db->query($sql);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $result = $this->db->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
     }
 }

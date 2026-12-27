@@ -1,8 +1,8 @@
 <?php
 class ProductRepository {
-    private PDO $db;
+    private mysqli $db;
 
-    public function __construct(PDO $db) {
+    public function __construct(mysqli $db) {
         $this->db = $db;
     }
 
@@ -27,7 +27,7 @@ class ProductRepository {
             WHERE p.quantita_disponibile > 0
             ORDER BY c.nome, p.nome
         ";
-        $stmt = $this->db->query($sql);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $result = $this->db->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
     }
 }
