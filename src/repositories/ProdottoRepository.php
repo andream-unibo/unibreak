@@ -18,21 +18,19 @@ class ProdottoRepository
 
     public function getAllCompleate() {
         $sql = "SELECT
-                p.*,
-                c.id_categoria,
-                c.nome AS nome_categoria,
-                s.id_sconto,
-                s.percentuale,
-                s.data_inizio,
-                s.data_fine
-            FROM prodotto p
-            LEFT JOIN prodotto_categoria pc ON p.id_prodotto = pc.id_prodotto
-            LEFT JOIN categoria c ON pc.id_categoria = c.id_categoria
-            LEFT JOIN prodotto_sconto ps ON p.id_prodotto = ps.id_prodotto
-            LEFT JOIN sconto s ON ps.id_sconto = s.id_sconto
-            ORDER BY p.id_prodotto ASC";
-        $stmt = $this->db->query($sql);
-        return $stmt->fetch_all(MYSQLI_ASSOC);
+                    p.*,
+                    GROUP_CONCAT(DISTINCT c.nome ORDER BY c.nome) AS categorie,
+                    s.percentuale,
+                    s.data_inizio,
+                    s.data_fine
+                FROM prodotto p
+                LEFT JOIN prodotto_categoria pc ON p.id_prodotto = pc.id_prodotto
+                LEFT JOIN categoria c ON pc.id_categoria = c.id_categoria
+                LEFT JOIN sconto s ON p.id_prodotto = s.id_prodotto
+                GROUP BY p.id_prodotto";
+
+        $result = $this->db->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
     }
 
     public function increment($idProdotto, $delta)
@@ -100,6 +98,7 @@ class ProdottoRepository
         $result = $this->db->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
     }
+    
     public function creaScontoEAssocia(array $dati, array $idProdotti): int
     {
         $this->db->begin_transaction();

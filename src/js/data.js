@@ -1,5 +1,5 @@
 export async function richiestaAPI(path, options = {}) {
-    const risposta = await fetch('./api/' + path, { cache: 'no-store', ...options });
+    const risposta = await fetch('/api/' + path, { cache: 'no-store', ...options });
     if (risposta.status === 204) return null;
     const dati = await risposta.json();
     if (!risposta.ok) {
@@ -9,36 +9,74 @@ export async function richiestaAPI(path, options = {}) {
     }
     return dati;
 }
+
 export function jsonOptions(method, dati) {
-    return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dati) };
+    return {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dati)
+    };
 }
-// Adapter: mantiene il contratto dei componenti Vue del laboratorio precedente.
-export function adattaArticolo(a) {
-    return { id: Number(a.idarticolo), titolo: a.titoloarticolo, testo: a.testoarticolo,
-        anteprima: a.anteprimaarticolo, data: new Date(a.dataarticolo + 'T12:00:00').toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'}),
-        dataISO: a.dataarticolo, immagine: './img/' + encodeURIComponent(a.imgarticolo), nomeImmagine: a.imgarticolo,
-        autore: a.nomeautore, idautore: Number(a.idautore), categorie: a.categorie ? a.categorie.split(', ') : [],
-        idcategorie: a.idcategorie ? a.idcategorie.split(',').map(Number) : [] };
+
+export function adattaProdottiCompleti(righe) {
+    return righe.map(r => ({
+        id: Number(r.id_prodotto),
+        nome: r.nome,
+        prezzo: Number(r.prezzo_base),
+        quantita: Number(r.quantita_disponibile),
+        nuovaQuantita: 0,
+        categorie: r.categorie ? r.categorie.split(',').map(c => c.trim()) : [],
+        percentuale: r.percentuale !== null && r.percentuale !== undefined ? Number(r.percentuale) : null,
+        dataInizio: r.data_inizio || null,
+        dataFine: r.data_fine || null
+    }));
 }
-export function ordinaArticoliPerData(articoli) {
-    return [...articoli].sort((a,b) => b.dataISO.localeCompare(a.dataISO) || b.id-a.id);
+
+export async function caricaProdottiCompleti() {
+    const dati = await richiestaAPI('prodottiCompleti');
+    return adattaProdottiCompleti(dati);
 }
-export async function caricaArticoli() { return (await richiestaAPI('articoli')).map(adattaArticolo); }
-export async function caricaArticolo(id) {
-    try { return adattaArticolo(await richiestaAPI('articoli/' + id)); }
-    catch(e) { if(e.status === 404) return null; throw e; }
+
+export async function aggiornaQuantitaProdotto(id, quantita) {
+    const dati = await richiestaAPI(
+        `prodotti/${id}/quantita/${quantita}`,
+        {method: 'PATCH'}
+    );
+    modifiche.value++; // segnala che il DB è stato aggiornato
+    return dati;
 }
-export async function caricaAutori() {
-    const [autori, articoli] = await Promise.all([richiestaAPI('autori'), caricaArticoli()]);
-    return autori.map(a => ({nome:a.nome, cognome:'', email:a.username,
-        argomenti:[...new Set(articoli.filter(x=>x.idautore===Number(a.idautore)).flatMap(x=>x.categorie))].join(', ')}));
+
+export async function caricaCategorie() {
+    const dati = await richiestaAPI('categorie');
+    return dati.map(c => ({
+        id: Number(c.id_categoria),
+        nome: c.nome
+    }));
 }
-export async function ultimiArticoli(numero = 2) { return ordinaArticoliPerData(await caricaArticoli()).slice(0,numero); }
-export async function articoliCategoria(categoria) {
-    return ordinaArticoliPerData((await caricaArticoli()).filter(a=>a.categorie.some(c=>c.toLowerCase()===categoria.toLowerCase())));
+
+export async function creaProdotto(prodotto) {
+    const formData = new FormData();
+    formData.append('nome', prodotto.nome);
+    formData.append('prezzo_base', prodotto.prezzo_base);
+    formData.append('quantita_disponibile', prodotto.quantita_disponibile);
+
+    if (prodotto.novita) {
+        formData.append('novita', prodotto.novita);
+    }
+
+    // Il tuo PHP accetta sia una stringa separata da virgole sia categorie[]
+    formData.append('categorie', prodotto.categorie.join(','));
+
+    if (prodotto.immagine) {
+        formData.append('immagine', prodotto.immagine);
+    }
+
+    const dati = await richiestaAPI('prodotti', {
+        method: 'POST',
+        body: formData
+    });
+    modifiche.value++;
+    return dati;
 }
+
 export const modifiche = Vue.ref(0);
-export async function caricaImmagine(file) {
-    const body = new FormData(); body.append('immagine', file);
-    return (await richiestaAPI('immagini', {method:'POST', body})).imgarticolo;
-}

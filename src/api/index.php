@@ -38,7 +38,7 @@ try {
         exit;
     }
     if ($resource === 'prodottiCompleti') {
-    $controller = new ProdottoController(new ProdottoRepository($db));
+        $controller = new ProdottoController(new ProdottoRepository($db));
         if ($method === 'GET') {
             $controller->getAllCompleate();
         } elseif ($method === 'POST') {
