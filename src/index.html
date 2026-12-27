@@ -3,32 +3,46 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>UniBreak — Menù</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <title>UniBreak</title>
+    <link rel="stylesheet" href="./css/style.css" />
+    <style>[v-cloak] { display: none; }</style>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/vue-router@4/dist/vue-router.global.js"></script>
     <script type="module" src="./js/app.js"></script>
 </head>
 <body class="bg-[#f8f7fa] text-[#1c1921] antialiased sm:py-6 sm:px-4">
-<div id="app" class="max-w-xl md:max-w-3xl mx-auto min-h-screen sm:min-h-0 bg-white sm:border sm:border-[#e5e0ec] sm:rounded-2xl px-5 py-4 sm:px-7 sm:py-6 flex flex-col">
+<div id="app" v-cloak class="max-w-xl md:max-w-3xl mx-auto min-h-screen sm:min-h-0 bg-white sm:border sm:border-[#e5e0ec] sm:rounded-2xl px-5 py-4 sm:px-7 sm:py-6 flex flex-col">
     <header class="flex items-center justify-between pb-3.5 mb-5 border-b border-[#e5e0ec]">
         <router-link to="/menu" class="text-2xl font-extrabold tracking-tight text-[#5b3e7a]">
             UniBreak
         </router-link>
 
-        <nav aria-label="Navigazione" class="flex items-center gap-4 text-sm font-semibold text-[#5b3e7a]">
-            <router-link v-if="$route.path === '/orders'" to="/menu" class="hover:underline">
-                ‹ Menù
-            </router-link>
-            <template v-else>
-                <router-link to="/my-orders" class="hover:underline">Ordini</router-link>
-                <router-link v-if="!auth.utente" to="/login" class="hover:underline">
-                    Accedi
-                </router-link>
-                <a v-else href="#/" @click.prevent="esci" class="hover:underline">
-                    Esci ({{ auth.utente.nome }})
-                </a>
-            </template>
+        <nav aria-label="Navigazione principale">
+            <ul class="flex items-center gap-4 text-sm font-semibold text-[#5b3e7a] list-none m-0 p-0">
+                <li v-if="$route.path === '/orders'">
+                    <router-link to="/menu" class="hover:underline">‹ Menù</router-link>
+                </li>
+                <template v-else>
+                    <li>
+                        <router-link to="/" class="hover:underline">Home</router-link>
+                    </li>
+                    <li>
+                        <router-link to="/prodotti" class="hover:underline">Prodotti</router-link>
+                    </li>
+                    <li>
+                        <router-link to="/my-orders" class="hover:underline">Ordini</router-link>
+                    </li>
+                    <li v-if="!auth.utente">
+                        <router-link to="/login" class="hover:underline">Accedi</router-link>
+                    </li>
+                    <li v-else>
+                        <a href="#/" @click.prevent="esci" class="hover:underline">
+                            Esci ({{ auth.utente.nome }})
+                        </a>
+                    </li>
+                </template>
+            </ul>
         </nav>
     </header>
 

@@ -45,6 +45,7 @@ CREATE TABLE tessera (
     id_tessera INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     descrizione TEXT,
+    prezzo DECIMAL(10, 2) NOT NULL,
     numero_bollini INT NOT NULL,
     percorso_immagine VARCHAR(255) DEFAULT NULL
 );
@@ -91,8 +92,23 @@ CREATE TABLE prodotto (
     nome VARCHAR(100) NOT NULL,
     prezzo_base DECIMAL(8, 2) NOT NULL,
     quantita_disponibile INT NOT NULL DEFAULT 0,
-    is_novita BOOLEAN NOT NULL DEFAULT FALSE,
-    percorso_immagine VARCHAR(255) DEFAULT NULL
+    novita_fino_a DATE DEFAULT NULL,
+    percorso_immagine VARCHAR(255) DEFAULT NULL,
+    id_gestore INT NOT NULL,
+    FOREIGN KEY (id_gestore) REFERENCES gestore(id_gestore)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE refill (
+    id_refill INT AUTO_INCREMENT PRIMARY KEY,
+    quantita INT NOT NULL,
+    data_ora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_gestore INT NOT NULL,
+    id_prodotto INT NOT NULL,
+    FOREIGN KEY (id_gestore) REFERENCES gestore(id_gestore)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (id_prodotto) REFERENCES prodotto(id_prodotto)
+        ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 CREATE TABLE categoria (
@@ -160,15 +176,5 @@ CREATE TABLE prodotto_categoria (
     FOREIGN KEY (id_prodotto) REFERENCES prodotto(id_prodotto)
         ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (id_categoria) REFERENCES categoria(id_categoria)
-        ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE gestore_prodotto (
-    id_gestore INT NOT NULL,
-    id_prodotto INT NOT NULL,
-    PRIMARY KEY (id_gestore, id_prodotto),
-    FOREIGN KEY (id_gestore) REFERENCES gestore(id_gestore)
-        ON DELETE CASCADE ON UPDATE CASCADE,
-    FOREIGN KEY (id_prodotto) REFERENCES prodotto(id_prodotto)
         ON DELETE CASCADE ON UPDATE CASCADE
 );

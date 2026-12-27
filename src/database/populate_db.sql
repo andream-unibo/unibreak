@@ -29,13 +29,13 @@ INSERT INTO categoria (nome) VALUES
 ('Pranzo'),
 ('Bevande Fredde');
 
--- 6. Prodotti
-INSERT INTO prodotto (nome, prezzo_base, quantita_disponibile, is_novita, percorso_immagine) VALUES
-('Caffè Espresso', 1.10, 200, FALSE, '/img/prodotti/caffe.jpg'),
-('Cappuccino', 1.50, 150, FALSE, '/img/prodotti/cappuccino.jpg'),
-('Brioche al Pistacchio', 1.60, 40, TRUE, '/img/prodotti/brioche_pistacchio.jpg'),
-('Piadina Squacquerone e Rucola', 5.50, 30, FALSE, '/img/prodotti/piadina.jpg'),
-('Acqua Naturale 50cl', 1.00, 120, FALSE, '/img/prodotti/acqua.jpg');
+-- 6. Prodotti (ora con id_gestore che li ha aggiunti)
+INSERT INTO prodotto (nome, prezzo_base, quantita_disponibile, novita_fino_a, percorso_immagine, id_gestore) VALUES
+('Caffè Espresso', 1.10, 200, NULL, '/img/prodotti/caffe.jpg', 1),
+('Cappuccino', 1.50, 150, NULL, '/img/prodotti/cappuccino.jpg', 1),
+('Brioche al Pistacchio', 1.60, 40, CURDATE() + INTERVAL 30 DAY, '/img/prodotti/brioche_pistacchio.jpg', 1),
+('Piadina Squacquerone e Rucola', 5.50, 30, NULL, '/img/prodotti/piadina.jpg', 2),
+('Acqua Naturale 50cl', 1.00, 120, NULL, '/img/prodotti/acqua.jpg', 2);
 
 -- 7. Associazione Prodotto - Categoria (N:M)
 INSERT INTO prodotto_categoria (id_prodotto, id_categoria) VALUES
@@ -89,9 +89,9 @@ INSERT INTO ordine_menu (id_ordine, id_menu, qta) VALUES
 (1, 1, 1), -- Marco ordina 1 Menu Colazione
 (3, 2, 1); -- Invitato Laurea ordina 1 Menu Pranzo Rapido
 
--- 16. Associazione Gestore - Prodotto (ricarica scorte, N:M)
-INSERT INTO gestore_prodotto (id_gestore, id_prodotto) VALUES
-(1, 1),
-(1, 3),
-(2, 4),
-(2, 5);
+-- 16. Refill (storico ricariche scorte con quantità e data/ora)
+INSERT INTO refill (quantita, data_ora, id_gestore, id_prodotto) VALUES
+(100, '2026-12-26 07:30:00', 1, 1), -- Mario ricarica 100 Caffè Espresso
+(20,  '2026-12-26 08:00:00', 1, 3), -- Mario ricarica 20 Brioche al Pistacchio
+(15,  '2026-12-27 07:45:00', 2, 4), -- Anna ricarica 15 Piadine
+(60,  '2026-12-27 08:10:00', 2, 5); -- Anna ricarica 60 Acqua Naturale 50cl
