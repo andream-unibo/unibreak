@@ -32,6 +32,7 @@ export const Login = {
                 </label>
                 <button type="submit">Accedi</button>
             </form>
+            <p>Non hai un account? <router-link to="/register">Registrati</router-link></p>
         </section>
     `
 };
