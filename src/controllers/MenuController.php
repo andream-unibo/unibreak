@@ -18,6 +18,7 @@ class MenuController {
                         'id_menu' => $menuId,
                         'menu_name' => $row['menu_name'],
                         'prezzo_menu' => (float) $row['prezzo_menu'],
+                        'percorso_immagine1' => $row['percorso_immagine1'],
                         'products' => []
                     ];
                 }

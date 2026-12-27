@@ -12,6 +12,7 @@ class MenuRepository {
                 m.id_menu,
                 m.nome AS menu_name,
                 m.prezzo_menu,
+                m.percorso_immagine1,
                 p.id_prodotto,
                 p.nome AS product_name
             FROM menu m

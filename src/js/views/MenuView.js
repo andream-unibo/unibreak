@@ -17,6 +17,7 @@ export default {
             menus: [],
             searchQuery: '',
             selectedTab: 'all',
+            brokenMenuImages: {},
             loading: true,
             error: null
         };
@@ -168,11 +169,18 @@ export default {
                     class="bg-white border border-[#e5e0ec] rounded-2xl p-3.5 shadow-sm flex flex-col justify-between"
                 >
                     <div>
-                        <div class="relative aspect-[4/3] w-full rounded-xl bg-gray-200 flex items-center justify-center mb-3">
-                            <span class="absolute top-2 left-2 text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#5b3e7a] text-white">
+                        <div class="relative aspect-[4/3] w-full rounded-xl bg-gray-200 overflow-hidden flex items-center justify-center mb-3">
+                            <span class="absolute top-2 left-2 z-10 text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#5b3e7a] text-white">
                                 Combo
                             </span>
-                            <span class="text-xs font-medium text-gray-400">Immagine</span>
+                            <img
+                                v-if="menu.percorso_immagine1 && !brokenMenuImages[menu.id_menu]"
+                                :src="menu.percorso_immagine1"
+                                :alt="menu.menu_name"
+                                @error="brokenMenuImages[menu.id_menu] = true"
+                                class="w-full h-full object-cover"
+                            />
+                            <span v-else class="text-xs font-medium text-gray-400">Immagine</span>
                         </div>
 
                         <h2 class="font-bold text-sm text-[#1c1921]">{{ menu.menu_name }}</h2>
