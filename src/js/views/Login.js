@@ -19,7 +19,7 @@ export const Login = {
             }
         }
     },
-    template: `
+    template: /*html*/`
         <section>
             <h2>Login</h2>
             <p v-if="errore" class="errore">{{ errore }}</p>
@@ -32,6 +32,7 @@ export const Login = {
                 </label>
                 <button type="submit">Accedi</button>
             </form>
+            <p>Non hai un account? <router-link to="/register">Registrati</router-link></p>
         </section>
     `
 };

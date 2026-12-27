@@ -4,7 +4,7 @@ export const Home = {
     data() {
         return { auth };
     },
-    template: `
+    template: /*html*/ `
         <section>
             <h2>Benvenuto su Unibreak</h2>
             <p v-if="!auth.utente">

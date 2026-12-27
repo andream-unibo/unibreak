@@ -5,7 +5,7 @@ try { await ripristinaSessione(); } catch (e) { console.error(e); }
 
 const app = Vue.createApp({
     data() {
-        return { auth, errore: '' };
+        return { auth, errore: '', menuOpen: false };
     },
     methods: {
         async esci() {
