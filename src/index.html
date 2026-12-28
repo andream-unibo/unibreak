@@ -29,33 +29,62 @@
 </head>
 <body class="bg-surface text-ink antialiased sm:py-6 sm:px-4">
 <div id="app" v-cloak class="max-w-xl md:max-w-3xl mx-auto min-h-screen sm:min-h-0 bg-white sm:border sm:border-border sm:rounded-2xl px-5 py-4 sm:px-7 sm:py-6 flex flex-col">
-    <header class="flex items-center justify-between pb-3.5 mb-5 border-b border-border">
-        <router-link to="/menu" class="text-2xl font-extrabold tracking-tight text-primary">
+    <header class="relative flex items-center justify-between pb-3.5 mb-5 border-b border-border">
+        <router-link to="/" class="text-2xl font-extrabold tracking-tight text-primary">
             UniBreak
         </router-link>
 
-        <nav aria-label="Navigazione principale">
+        <button
+            type="button"
+            @click="menuOpen = !menuOpen"
+            class="sm:hidden p-2 rounded-lg text-primary hover:bg-surface"
+            aria-label="Apri menu"
+        >
+            <span v-if="!menuOpen">☰</span>
+            <span v-else>✕</span>
+        </button>
+
+        <nav aria-label="Navigazione principale" class="hidden sm:block">
             <ul class="flex items-center gap-4 text-sm font-semibold text-primary list-none m-0 p-0">
-                <li>
-                    <router-link to="/" class="hover:underline">Home</router-link>
-                </li>
-                <li v-if="$route.path === '/orders'">
-                    <router-link to="/menu" class="hover:underline">‹ Menù</router-link>
-                </li>
-                <li>
-                    <router-link to="/prodotti" class="hover:underline">Prodotti</router-link>
-                </li>
-                <li>
-                    <router-link to="/my-orders" class="hover:underline">Ordini</router-link>
-                </li>
-                <li v-if="!auth.utente">
-                    <router-link to="/login" class="hover:underline">Accedi</router-link>
-                </li>
-                <li v-else>
-                    <a href="#/" @click.prevent="esci" class="hover:underline">
-                        Esci ({{ auth.utente.nome }})
-                    </a>
-                </li>
+                <li><router-link to="/" class="hover:underline">Menù</router-link></li>
+                <li><router-link to="/prodotti" class="hover:underline">Prodotti</router-link></li>
+                <li><router-link to="/my-orders" class="hover:underline">Ordini</router-link></li>
+                <template v-if="!auth.utente">
+                    <li><router-link to="/login" class="hover:underline">Accedi</router-link></li>
+                    <li><router-link to="/register" class="hover:underline">Registrati</router-link></li>
+                </template>
+                <template v-else>
+                    <li><router-link to="/profilo" class="hover:underline">Profilo</router-link></li>
+                    <li>
+                        <a href="#/" @click.prevent="esci" class="hover:underline">
+                            Esci ({{ auth.utente.nome }})
+                        </a>
+                    </li>
+                </template>
+            </ul>
+        </nav>
+
+        <nav
+            v-if="menuOpen"
+            aria-label="Menu mobile"
+            class="sm:hidden absolute right-0 top-full mt-2 w-48 bg-white border border-border rounded-xl shadow-lg p-2 z-50"
+        >
+            <ul class="flex flex-col gap-1 text-sm font-semibold text-primary list-none m-0 p-0">
+                <li><router-link to="/" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Menù</router-link></li>
+                <li><router-link to="/prodotti" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Prodotti</router-link></li>
+                <li><router-link to="/my-orders" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Ordini</router-link></li>
+                <template v-if="!auth.utente">
+                    <li><router-link to="/login" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Accedi</router-link></li>
+                    <li><router-link to="/register" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Registrati</router-link></li>
+                </template>
+                <template v-else>
+                    <li><router-link to="/profilo" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Profilo</router-link></li>
+                    <li>
+                        <a href="#/" @click.prevent="menuOpen = false; esci()" class="block px-3 py-2 rounded-lg hover:bg-surface text-danger">
+                            Esci ({{ auth.utente.nome }})
+                        </a>
+                    </li>
+                </template>
             </ul>
         </nav>
     </header>

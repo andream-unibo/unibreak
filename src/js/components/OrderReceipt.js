@@ -16,7 +16,7 @@ export default {
         formatPrice,
     },
 
-    template: `
+    template: /*html*/ `
         <div class="border border-border rounded-2xl p-5 bg-white space-y-4">
             <div class="space-y-1.5">
                 <h1 class="text-lg font-bold text-ink flex items-center gap-2">
@@ -75,7 +75,7 @@ export default {
             </div>
 
             <router-link
-                to="/menu"
+                to="/"
                 class="block w-full text-center text-xs font-semibold text-primary hover:underline pt-1"
             >
                 ← Torna al menù
