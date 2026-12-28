@@ -13,73 +13,67 @@ export default {
     },
 
     methods: {
-        formatPrice,
+        formatPrice
     },
 
     template: /*html*/ `
-        <div class="border border-border rounded-2xl p-5 bg-white space-y-4">
-            <div class="space-y-1.5">
-                <h1 class="text-lg font-bold text-ink flex items-center gap-2">
-                    <span class="text-primary" aria-hidden="true">✓</span>
-                    Ordine confermato
-                </h1>
-                <p class="text-sm font-bold text-ink">
-                    {{ order.metodoPagamento === 'carta' ? 'Pagamento riuscito' : 'Da pagare al bancone' }}
-                    · {{ formatPrice(order.total) }}
-                </p>
-                <p class="text-sm text-muted">
-                    <span v-if="order.ritiro === 'bancone'">
-                        Ti avvisiamo quando puoi ritirare al bancone ({{ order.daAsporto ? 'da portare via' : 'da mangiare qui' }}).
-                    </span>
-                    <span v-else>
-                        Porteremo l'ordine al tavolo {{ order.numTavolo }}.
-                    </span>
-                </p>
+        <div class="border border-border rounded-2xl p-5 sm:p-6 bg-white space-y-5">
+            <!-- Intestazione conferma -->
+            <div class="flex items-start gap-3">
+                <span
+                    class="w-9 h-9 rounded-full bg-[#e6f4ee] text-[#2e7d5b] flex items-center justify-center font-bold shrink-0"
+                    aria-hidden="true"
+                >✓</span>
+                <div class="space-y-0.5">
+                    <h1 class="text-lg font-bold text-ink">
+                        Ordine #{{ order.id }} ricevuto!
+                    </h1>
+                    <p class="text-sm text-muted">
+                        <template v-if="order.ritiro === 'bancone'">
+                            Ritiro al bancone{{ order.daAsporto ? " (d'asporto)" : '' }} per le <strong>{{ order.ora }}</strong>.
+                        </template>
+                        <template v-else>
+                            Servito al tavolo <strong>{{ order.numTavolo }}</strong> per le <strong>{{ order.ora }}</strong>.
+                        </template>
+                    </p>
+                </div>
             </div>
 
-            <button
-                type="button"
-                @click="showReceipt = !showReceipt"
-                class="w-full py-2.5 px-4 rounded-xl border border-border bg-white hover:bg-[#f2ecf8] text-sm font-semibold text-ink transition"
-            >
-                {{ showReceipt ? 'Nascondi scontrino' : 'Visualizza scontrino' }}
-            </button>
-
-            <div v-if="showReceipt" class="rounded-xl bg-surface border border-border p-3.5 text-sm space-y-2">
+            <!-- Scontrino -->
+            <div class="rounded-xl bg-surface border border-border p-4 text-sm space-y-2.5">
                 <div class="flex justify-between text-xs text-muted">
-                    <span>Ordine #{{ order.id }}</span>
-                    <span>Ritiro previsto: {{ order.ora }}</span>
+                    <span>Pagamento: {{ order.metodoPagamento === 'carta' ? 'Carta' : 'In cassa al ritiro' }}</span>
+                    <span>#{{ order.id }}</span>
                 </div>
-                <ul class="space-y-1 pt-1 border-t border-border">
-                    <li v-for="(item, idx) in order.items" :key="idx" class="flex justify-between">
-                        <span>{{ item.qta }} × {{ item.nome }}</span>
-                        <span class="font-semibold">{{ formatPrice(item.subtotale) }}</span>
+
+                <ul class="space-y-1.5 pt-2 border-t border-border">
+                    <li v-for="(item, idx) in order.items" :key="idx" class="flex justify-between text-ink">
+                        <span>{{ item.nome }} <span class="text-muted">x{{ item.qta }}</span></span>
+                        <span class="font-medium">{{ formatPrice(item.subtotale) }}</span>
                     </li>
                 </ul>
-                <div class="flex justify-between pt-2 border-t border-border font-bold">
-                    <span>Totale</span>
+
+                <div class="flex justify-between pt-2.5 border-t border-border font-bold">
+                    <span class="text-ink">Totale</span>
                     <span class="text-primary">{{ formatPrice(order.total) }}</span>
                 </div>
             </div>
 
-            <div v-if="!isLoggedIn" class="pt-3 border-t border-border space-y-2.5">
-                <p class="text-xs text-muted">
-                    Vuoi ritrovare i tuoi scontrini? Puoi salvarli creando un account.
-                </p>
+            <!-- Azioni principali -->
+            <div class="space-y-2">
                 <router-link
-                    to="/login"
+                    to="/my-orders"
+                    class="block w-full text-center py-2.5 px-4 rounded-xl bg-primary hover:bg-[#462d61] text-white text-sm font-semibold transition"
+                >
+                    Vai ai miei ordini
+                </router-link>
+                <router-link
+                    to="/"
                     class="block w-full text-center py-2.5 px-4 rounded-xl border border-border bg-white hover:bg-[#f2ecf8] text-sm font-semibold text-ink transition"
                 >
-                    Crea account
+                    ← Torna al menù
                 </router-link>
             </div>
-
-            <router-link
-                to="/"
-                class="block w-full text-center text-xs font-semibold text-primary hover:underline pt-1"
-            >
-                ← Torna al menù
-            </router-link>
         </div>
     `
 };

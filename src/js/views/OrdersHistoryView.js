@@ -9,9 +9,23 @@ export default {
         return {
             auth,
             orders: [],
+            lastGuestOrder: null,
             loading: true,
             error: null
         };
+    },
+
+    created() {
+        if (!this.auth.utente) {
+            const saved = sessionStorage.getItem('lastGuestOrder');
+            if (saved) {
+                try {
+                    this.lastGuestOrder = JSON.parse(saved);
+                } catch {
+                    this.lastGuestOrder = null;
+                }
+            }
+        }
     },
 
     computed: {
@@ -82,16 +96,41 @@ export default {
             </header>
 
             <!-- Utente non loggato -->
-            <div v-if="!auth.utente" class="border border-border rounded-2xl p-6 text-center space-y-3 bg-white">
-                <p class="text-sm text-muted">
-                    Accedi al tuo account per vedere gli ordini in corso e il tuo storico.
-                </p>
-                <router-link
-                    to="/login"
-                    class="inline-block bg-primary hover:bg-[#462d61] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
-                >
-                    Accedi
-                </router-link>
+            <div v-if="!auth.utente" class="space-y-4">
+                <div v-if="lastGuestOrder" class="border border-border rounded-2xl p-5 bg-white space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-base font-bold text-ink">Ultimo ordine (Ospite)</h2>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#f2ecf8] text-primary">
+                            Ordine #{{ lastGuestOrder.id }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-muted">
+                        Ritiro alle {{ lastGuestOrder.ora }} · {{ lastGuestOrder.metodoPagamento }}
+                    </p>
+                    <ul v-if="lastGuestOrder.items && lastGuestOrder.items.length" class="space-y-1 pt-2 border-t border-border text-sm">
+                        <li v-for="(item, idx) in lastGuestOrder.items" :key="idx" class="flex justify-between">
+                            <span>{{ item.nome }} x{{ item.qta }}</span>
+                            <span>{{ formatPrice(item.subtotale) }}</span>
+                        </li>
+                    </ul>
+                    <div class="flex justify-between pt-2 border-t border-border font-bold text-sm">
+                        <span>Totale</span>
+                        <span class="text-primary">{{ formatPrice(lastGuestOrder.total) }}</span>
+                    </div>
+                </div>
+
+                <div class="border border-border rounded-2xl p-6 text-center space-y-3 bg-white">
+                    <p class="text-sm text-muted">
+                        Accedi al tuo account per vedere gli ordini in corso e il tuo storico.
+                    </p>
+                    <router-link
+                        to="/login"
+                        @click="saveRedirect"
+                        class="inline-block bg-primary hover:bg-[#462d61] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
+                    >
+                        Accedi
+                    </router-link>
+                </div>
             </div>
 
             <p v-else-if="loading" class="text-sm text-muted">Caricamento ordini...</p>
