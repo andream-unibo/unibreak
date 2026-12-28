@@ -50,8 +50,8 @@
                 <li><router-link to="/prodotti" class="hover:underline">Prodotti</router-link></li>
                 <li><router-link to="/my-orders" class="hover:underline">Ordini</router-link></li>
                 <template v-if="!auth.utente">
-                    <li><router-link to="/login" class="hover:underline">Accedi</router-link></li>
-                    <li><router-link to="/register" class="hover:underline">Registrati</router-link></li>
+                    <li><router-link to="/login" @click="clearRedirect" class="hover:underline">Accedi</router-link></li>
+                    <li><router-link to="/register" @click="clearRedirect" class="hover:underline">Registrati</router-link></li>
                 </template>
                 <template v-else>
                     <li><router-link to="/profilo" class="hover:underline">Profilo</router-link></li>
@@ -74,8 +74,8 @@
                 <li><router-link to="/prodotti" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Prodotti</router-link></li>
                 <li><router-link to="/my-orders" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Ordini</router-link></li>
                 <template v-if="!auth.utente">
-                    <li><router-link to="/login" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Accedi</router-link></li>
-                    <li><router-link to="/register" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Registrati</router-link></li>
+                    <li><router-link to="/login" @click="menuOpen = false; clearRedirect()" class="block px-3 py-2 rounded-lg hover:bg-surface">Accedi</router-link></li>
+                    <li><router-link to="/register" @click="menuOpen = false; clearRedirect()" class="block px-3 py-2 rounded-lg hover:bg-surface">Registrati</router-link></li>
                 </template>
                 <template v-else>
                     <li><router-link to="/profilo" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Profilo</router-link></li>

@@ -8,6 +8,9 @@ const app = Vue.createApp({
         return { auth, errore: '', menuOpen: false };
     },
     methods: {
+        clearRedirect() {
+            sessionStorage.removeItem('redirectAfterLogin');
+        },
         async esci() {
             try {
                 await logout();

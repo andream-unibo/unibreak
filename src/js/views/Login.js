@@ -13,7 +13,9 @@ export const Login = {
             this.errore = '';
             try {
                 await login(this.email_universitaria, this.password);
-                await this.$router.push('/');
+                const redirect = sessionStorage.getItem('redirectAfterLogin') || '/';
+                sessionStorage.removeItem('redirectAfterLogin');
+                await this.$router.push(redirect);
             } catch (e) {
                 this.errore = e.message;
             }

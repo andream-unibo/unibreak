@@ -25,5 +25,8 @@ export const router = createRouter({
 });
 
 router.beforeEach(to => {
-    if (to.meta.requiresAuth && !auth.utente) return '/login';
+    if (to.meta.requiresAuth && !auth.utente) {
+        sessionStorage.setItem('redirectAfterLogin', to.fullPath);
+        return '/login';
+    }
 });

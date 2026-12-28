@@ -34,6 +34,9 @@ export default {
     },
 
     methods: {
+        saveRedirect() {
+            sessionStorage.setItem('redirectAfterLogin', '/my-orders');
+        },
         formatPrice,
 
         formatDate(dateStr) {
@@ -88,6 +91,7 @@ export default {
                 </p>
                 <router-link
                     to="/login"
+                    @click="saveRedirect"
                     class="inline-block bg-primary hover:bg-[#462d61] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
                 >
                     Accedi
