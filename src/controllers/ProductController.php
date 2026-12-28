@@ -1,41 +1,60 @@
 <?php
 
-class ProdottoController
-{
-    private $prodottoRepository;
+class ProductController {
+    private ProductRepository $productRepository;
 
-    public function __construct($prodottoRepository)
-    {
-        $this->prodottoRepository = $prodottoRepository;
+    public function __construct(mysqli $db) {
+        $this->productRepository = new ProductRepository($db);
     }
 
-    public function getAll()
-    {
+    public function getProducts(): void {
         try {
-            $prodotti = $this->prodottoRepository->getAll();
+            $rows = $this->productRepository->getAvailableProducts();
+
+            $products = array_map(function ($row) {
+                $basePrice = (float) $row['prezzo_base'];
+                $discount = isset($row['discount_percentage']) ? (float) $row['discount_percentage'] : 0.0;
+                $finalPrice = $discount > 0
+                    ? round($basePrice * (1 - $discount / 100), 2)
+                    : $basePrice;
+
+                $row['prezzo_base'] = $basePrice;
+                $row['discount_percentage'] = $discount;
+                $row['final_price'] = $finalPrice;
+                return $row;
+            }, $rows);
+
+            ResponseHelper::json($products, 200);
+        } catch (Throwable $e) {
+            ResponseHelper::json(['error' => 'Failed to load products'], 500);
+        }
+    }
+
+    public function getAll(): void {
+        try {
+            $prodotti = $this->productRepository->getAll();
             ResponseHelper::json($prodotti, 200);
         } catch (Exception $e) {
             ResponseHelper::error('Errore durante il recupero dei prodotti', 500);
         }
     }
 
-    public function getAllCompleate() {
+    public function getAllCompleate(): void {
         try {
-            $prodottiCompleti = $this->prodottoRepository->getAllCompleate();
+            $prodottiCompleti = $this->productRepository->getAllCompleate();
             ResponseHelper::json($prodottiCompleti, 200);
         } catch (Exception $e) {
-            ResponseHelper::error('Errore durante il recupero dei prodotti',500);
+            ResponseHelper::error('Errore durante il recupero dei prodotti', 500);
         }
     }
 
-    public function increment($idProdotto, $delta)
-    {
+    public function increment(int $idProdotto, int $delta): void {
         if ($delta <= 0) {
             ResponseHelper::error('La quantità deve essere un intero positivo', 400);
             return;
         }
         $idGestore = 1; // TODO: rimuovere quando ci sarà l'autenticazione.
-        $aggiornato = $this->prodottoRepository->increment($idProdotto, $delta, $idGestore);
+        $aggiornato = $this->productRepository->increment($idProdotto, $delta, $idGestore);
         if (!$aggiornato) {
             ResponseHelper::error('Prodotto non trovato', 404);
             return;
@@ -47,14 +66,12 @@ class ProdottoController
         ], 200);
     }
 
-    public function getNovita(): void
-    {
-        $prodotti = $this->prodottoRepository->getNovita();
+    public function getNovita(): void {
+        $prodotti = $this->productRepository->getNovita();
         ResponseHelper::json($prodotti, 200);
     }
 
-    public function crea(): void
-    {
+    public function crea(): void {
         $nome = trim($_POST['nome'] ?? '');
         $prezzoBase = $_POST['prezzo_base'] ?? null;
         $quantita = $_POST['quantita_disponibile'] ?? 0;
@@ -106,9 +123,9 @@ class ProdottoController
             $percorsoImmagine = 'uploads/prodotti/' . $nomeFile;
         }
 
-        try {   
+        try {
             $idGestore = 1;
-            $idProdotto = $this->prodottoRepository->creaProdotto([
+            $idProdotto = $this->productRepository->creaProdotto([
                 'nome' => $nome,
                 'prezzo_base' => (float) $prezzoBase,
                 'quantita_disponibile' => (int) $quantita,
@@ -125,22 +142,19 @@ class ProdottoController
             if ($percorsoImmagine !== null && file_exists(__DIR__ . '/../' . $percorsoImmagine)) {
                 unlink(__DIR__ . '/../' . $percorsoImmagine);
             }
-            //ResponseHelper::error('Errore durante il salvataggio nel database (verifica gli ID categoria)', 400);
             ResponseHelper::error('Errore DB: ' . $e->getMessage(), 400);
         }
     }
 
-    public function getCategory(): void
-    {
-        $categorie = $this->prodottoRepository->getCategory();
+    public function getCategory(): void {
+        $categorie = $this->productRepository->getCategory();
         ResponseHelper::json($categorie, 200);
     }
 
-    public function creaSconto(): void
-    {
+    public function creaSconto(): void {
         $data = json_decode(file_get_contents('php://input'), true);
 
-        $idProdotto  = isset($data['id_prodotto']) ? (int)$data['id_prodotto'] : 0;
+        $idProdotto  = isset($data['id_prodotto']) ? (int) $data['id_prodotto'] : 0;
         $percentuale = $data['percentuale'] ?? null;
         $dataInizio  = $data['data_inizio'] ?? null;
         $dataFine    = $data['data_fine'] ?? null;
@@ -160,9 +174,8 @@ class ProdottoController
             return;
         }
 
-        // Chiama il repository passando il singolo $idProdotto
         $idGestore = 1; // TODO: va modificato con quello effettivo una volta loggato.
-        $idSconto = $this->prodottoRepository->creaSconto($idProdotto, $percentuale, $dataInizio, $dataFine, $idGestore);
+        $idSconto = $this->productRepository->creaSconto($idProdotto, $percentuale, $dataInizio, $dataFine, $idGestore);
         ResponseHelper::json(['id_sconto' => $idSconto], 201);
     }
 }

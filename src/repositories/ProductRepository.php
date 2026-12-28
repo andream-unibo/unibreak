@@ -1,22 +1,43 @@
 <?php
+class ProductRepository {
+    private mysqli $db;
 
-class ProdottoRepository
-{
-    private $db;
-
-    public function __construct($db)
-    {
+    public function __construct(mysqli $db) {
         $this->db = $db;
     }
 
-    public function getAll()
-    {
-        $sql = "SELECT * FROM prodotto";
-        $stmt = $this->db->query($sql);
-        return $stmt->fetch_All(MYSQLI_ASSOC);
+    public function getAvailableProducts(): array {
+        $sql = "
+            SELECT 
+                p.id_prodotto,
+                p.nome,
+                p.prezzo_base,
+                p.quantita_disponibile,
+                p.is_novita,
+                p.percorso_immagine,
+                c.id_categoria,
+                c.nome AS category_name,
+                s.percentuale AS discount_percentage
+            FROM prodotto p
+            LEFT JOIN prodotto_categoria pc ON p.id_prodotto = pc.id_prodotto
+            LEFT JOIN categoria c ON pc.id_categoria = c.id_categoria
+            LEFT JOIN sconto s 
+                ON p.id_prodotto = s.id_prodotto 
+                AND CURDATE() BETWEEN s.data_inizio AND s.data_fine
+            WHERE p.quantita_disponibile > 0
+            ORDER BY c.nome, p.nome
+        ";
+        $result = $this->db->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function getAllCompleate() {
+    public function getAll(): array {
+        $sql = "SELECT * FROM prodotto";
+        $result = $this->db->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function getAllCompleate(): array {
         $sql = "SELECT
                     p.*,
                     GROUP_CONCAT(DISTINCT c.nome ORDER BY c.nome) AS categorie,
@@ -37,8 +58,7 @@ class ProdottoRepository
         return $result->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function increment(int $idProdotto, int $delta, int $idGestore): bool
-    {
+    public function increment(int $idProdotto, int $delta, int $idGestore): bool {
         $this->db->begin_transaction();
 
         try {
@@ -76,8 +96,7 @@ class ProdottoRepository
         }
     }
 
-    public function getNovita(): array
-    {
+    public function getNovita(): array {
         $sql = "SELECT *
                 FROM prodotto
                 WHERE novita_fino_a IS NOT NULL AND novita_fino_a >= CURDATE()";
@@ -85,8 +104,7 @@ class ProdottoRepository
         return $result->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function creaProdotto(array $dati, array $idCategorie, int $idGestore): int
-    {
+    public function creaProdotto(array $dati, array $idCategorie, int $idGestore): int {
         $this->db->begin_transaction();
         try {
             // 1. Inserimento del prodotto (novita_fino_a calcolata direttamente da SQL)
@@ -124,16 +142,14 @@ class ProdottoRepository
         }
     }
 
-    public function getCategory(): array
-    {
+    public function getCategory(): array {
         $sql = "SELECT *
                 FROM categoria";
         $result = $this->db->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
     }
-    
-    public function creaSconto(int $idProdotto, float $percentuale, string $dataInizio, string $dataFine, int $idGestore): int
-    {
+
+    public function creaSconto(int $idProdotto, float $percentuale, string $dataInizio, string $dataFine, int $idGestore): int {
         $sql = "INSERT INTO sconto (percentuale, data_inizio, data_fine, id_prodotto, id_gestore)
             VALUES (?, ?, ?, ?, ?)";
         $stmt = $this->db->prepare($sql);
@@ -143,5 +159,4 @@ class ProdottoRepository
         $stmt->close();
         return $idInserito;
     }
-
 }
