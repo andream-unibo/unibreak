@@ -69,7 +69,7 @@ export default {
         }
     },
 
-    template: `
+    template: /*html*/`
         <form @submit.prevent="handleSubmit" class="space-y-5">
             <header class="space-y-1">
                 <button
