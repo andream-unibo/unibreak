@@ -3,8 +3,6 @@ import { auth } from './auth.js';
 import MenuView from './views/MenuView.js?v=3';
 import OrderView from './views/OrderView.js';
 import OrdersHistoryView from './views/OrdersHistoryView.js';
-import { Home } from './views/Home.js';
-import { Menu } from './views/Menu.js';
 import { Profile } from './views/Profile.js';
 import { Login } from './views/Login.js';
 import { Register } from './views/Register.js';

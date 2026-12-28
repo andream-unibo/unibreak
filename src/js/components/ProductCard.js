@@ -21,7 +21,7 @@ export default {
         formatPrice
     },
 
-    template: `
+    template: /*html*/`
         <article class="bg-white border border-[#e5e0ec] rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
             <div>
                 <div class="relative aspect-[4/3] w-full rounded-xl bg-gray-200 overflow-hidden flex items-center justify-center mb-3">

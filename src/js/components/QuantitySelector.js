@@ -6,7 +6,7 @@ export default {
 
     emits: ['add', 'remove'],
 
-    template: `
+    template: /*html*/`
         <div class="flex items-center justify-between mt-3 bg-[#5b3e7a] text-white rounded-xl p-1">
             <button
                 type="button"
