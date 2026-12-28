@@ -4,7 +4,7 @@ export const Login = {
     data() {
         return {
             mode: 'choice', // 'choice' | 'normal' | 'event'
-            email_universitaria: '',
+            university_email: '',
             password: '',
             codice_evento: '',
             submitting: false,
@@ -22,7 +22,7 @@ export const Login = {
             this.errore = '';
             this.submitting = true;
             try {
-                await login(this.email_universitaria, this.password);
+                await login(this.university_email, this.password);
                 const redirect = sessionStorage.getItem('redirectAfterLogin') || '/';
                 sessionStorage.removeItem('redirectAfterLogin');
                 await this.$router.push(redirect);
@@ -121,7 +121,7 @@ export const Login = {
                         <input
                             id="login-email"
                             type="email"
-                            v-model.trim="email_universitaria"
+                            v-model.trim="university_email"
                             required
                             placeholder="nome.cognome@studio.unibo.it"
                             class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"

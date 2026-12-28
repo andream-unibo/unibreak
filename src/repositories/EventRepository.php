@@ -9,36 +9,36 @@ class EventRepository
         $this->db = $db;
     }
 
-    public function createEvent(string $codice, int $idUtente): string
+    public function createEvent(string $code, int $userId): string
     {
-        $sql = "INSERT INTO evento (codice, id_utente) VALUES (?, ?)";
+        $sql = "INSERT INTO event (code, user_id) VALUES (?, ?)";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('si', $codice, $idUtente);
+        $stmt->bind_param('si', $code, $userId);
         $stmt->execute();
 
-        return $codice;
+        return $code;
     }
 
-    public function getEventsByUser(int $idUtente): array
+    public function getEventsByUser(int $userId): array
     {
-        $sql = "SELECT codice, attivo, data_creazione, id_utente
-                FROM evento
-                WHERE id_utente = ?
-                ORDER BY data_creazione DESC";
+        $sql = "SELECT code, active, created_at, user_id
+                FROM event
+                WHERE user_id = ?
+                ORDER BY created_at DESC";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('i', $idUtente);
+        $stmt->bind_param('i', $userId);
         $stmt->execute();
 
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function existsByCode(string $codice): bool
+    public function existsByCode(string $code): bool
     {
-        $sql = "SELECT 1 FROM evento WHERE codice = ? LIMIT 1";
+        $sql = "SELECT 1 FROM event WHERE code = ? LIMIT 1";
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('s', $codice);
+        $stmt->bind_param('s', $code);
         $stmt->execute();
 
         return $stmt->get_result()->fetch_row() !== null;

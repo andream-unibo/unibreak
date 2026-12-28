@@ -1,13 +1,13 @@
 import {
-    caricaProdottiCompleti,
-    caricaCategorie,
-    aggiornaQuantitaProdotto,
-    creaProdotto,
-    modifiche,
-    creaSconto
+    loadCompleteProducts,
+    loadCategories,
+    updateProductQuantity,
+    createProduct,
+    changes,
+    createDiscount
 } from '../data.js';
 
-export const Prodotti = {
+export const ProductsView = {
     data() {
         return {
             prodotti: [],
@@ -32,7 +32,7 @@ export const Prodotti = {
     },
     computed: {
         versioneModifiche() {
-            return modifiche.value;
+            return changes.value;
         }
     },
     watch: {
@@ -63,11 +63,11 @@ export const Prodotti = {
         },
         async salvaSconto(prodotto) {
             try {
-                await creaSconto({
-                    id_prodotto: prodotto.id,
+                await createDiscount({
+                    product_id: prodotto.id,
                     percentuale: this.nuovoSconto.percentuale,
-                    data_inizio: this.nuovoSconto.data_inizio,
-                    data_fine: this.nuovoSconto.data_fine
+                    start_date: this.nuovoSconto.data_inizio,
+                    end_date: this.nuovoSconto.data_fine
                 });
                 this.chiudiFormSconto();
             } catch (e) {
@@ -80,7 +80,7 @@ export const Prodotti = {
             // Carica le categorie solo se non le hai già scaricate
             if (!this.categorieDisponibili.length) {
                 try {
-                    this.categorieDisponibili = await caricaCategorie();
+                    this.categorieDisponibili = await loadCategories();
                 } catch (e) {
                     this.errore = e.message;
                 }
@@ -99,7 +99,13 @@ export const Prodotti = {
         async salvaProdotto() {
             this.errore = '';
             try {
-                await creaProdotto(this.nuovoProdotto);
+                await createProduct({
+                    name: this.nuovoProdotto.nome,
+                    base_price: this.nuovoProdotto.prezzo_base,
+                    available_quantity: this.nuovoProdotto.quantita_disponibile,
+                    image: this.nuovoProdotto.immagine,
+                    categories: this.nuovoProdotto.categorie
+                });
                 this.chiudiFormProdotto();
             } catch (e) {
                 this.errore = e.message;
@@ -109,7 +115,7 @@ export const Prodotti = {
             this.caricamento = true;
             this.errore = null;
             try {
-                this.prodotti = await caricaProdottiCompleti();
+                this.prodotti = await loadCompleteProducts();
             } catch (e) {
                 console.error(e);
                 this.errore = e.message || 'Impossibile caricare i prodotti.';
@@ -130,7 +136,7 @@ export const Prodotti = {
         },
         async applicaQuantita(p) {
             try {
-                await aggiornaQuantitaProdotto(p.id, p.nuovaQuantita);
+                await updateProductQuantity(p.id, p.nuovaQuantita);
                 p.quantita = p.nuovaQuantita; // allinea il valore salvato
             } catch (e) {
                 this.errore = e.message;

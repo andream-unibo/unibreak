@@ -11,85 +11,85 @@ class CardRepository
 
     public function getAllCards(): array
     {
-        $sql = "SELECT id_tessera, nome, descrizione, numero_bollini, percorso_immagine
-                FROM tessera
-                ORDER BY nome";
+        $sql = "SELECT card_id, name, description, stamp_count, image_path
+                FROM card
+                ORDER BY name";
 
         $result = $this->db->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function getCardById(int $idTessera): ?array
+    public function getCardById(int $cardId): ?array
     {
-        $sql = "SELECT id_tessera, nome, descrizione, numero_bollini, percorso_immagine
-                FROM tessera
-                WHERE id_tessera = ?";
+        $sql = "SELECT card_id, name, description, stamp_count, image_path
+                FROM card
+                WHERE card_id = ?";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('i', $idTessera);
+        $stmt->bind_param('i', $cardId);
         $stmt->execute();
 
         $card = $stmt->get_result()->fetch_assoc();
         return $card ?: null;
     }
 
-    public function getUserCards(int $idUtente): array
+    public function getUserCards(int $userId): array
     {
-        $sql = "SELECT 
-                    ta.id_tessera_acquistata,
-                    ta.bollini_residui,
-                    ta.data_acquisto,
-                    t.id_tessera,
-                    t.nome,
-                    t.descrizione,
-                    t.numero_bollini,
-                    t.percorso_immagine
-                FROM tessera_acquistata ta
-                JOIN tessera t ON ta.id_tessera = t.id_tessera
-                WHERE ta.id_utente = ?
-                ORDER BY ta.data_acquisto DESC";
+        $sql = "SELECT
+                    pc.purchased_card_id,
+                    pc.remaining_stamps,
+                    pc.purchased_at,
+                    c.card_id,
+                    c.name,
+                    c.description,
+                    c.stamp_count,
+                    c.image_path
+                FROM purchased_card pc
+                JOIN card c ON pc.card_id = c.card_id
+                WHERE pc.user_id = ?
+                ORDER BY pc.purchased_at DESC";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('i', $idUtente);
+        $stmt->bind_param('i', $userId);
         $stmt->execute();
 
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function purchaseCard(int $idUtente, int $idTessera, int $bollini): int
+    public function purchaseCard(int $userId, int $cardId, int $stamps): int
     {
-        $sql = "INSERT INTO tessera_acquistata (bollini_residui, id_utente, id_tessera)
+        $sql = "INSERT INTO purchased_card (remaining_stamps, user_id, card_id)
                 VALUES (?, ?, ?)";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('iii', $bollini, $idUtente, $idTessera);
+        $stmt->bind_param('iii', $stamps, $userId, $cardId);
         $stmt->execute();
 
         return (int) $this->db->insert_id;
     }
 
-    public function getPurchasedCardById(int $idTesseraAcquistata): ?array
+    public function getPurchasedCardById(int $purchasedCardId): ?array
     {
-        $sql = "SELECT id_tessera_acquistata, bollini_residui, id_utente, id_tessera
-                FROM tessera_acquistata
-                WHERE id_tessera_acquistata = ?";
+        $sql = "SELECT purchased_card_id, remaining_stamps, user_id, card_id
+                FROM purchased_card
+                WHERE purchased_card_id = ?";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('i', $idTesseraAcquistata);
+        $stmt->bind_param('i', $purchasedCardId);
         $stmt->execute();
 
         $card = $stmt->get_result()->fetch_assoc();
         return $card ?: null;
     }
 
-    public function useStamp(int $idTesseraAcquistata): bool
+    public function useStamp(int $purchasedCardId): bool
     {
-        $sql = "UPDATE tessera_acquistata
-                SET bollini_residui = bollini_residui - 1
-                WHERE id_tessera_acquistata = ? AND bollini_residui > 0";
+        $sql = "UPDATE purchased_card
+                SET remaining_stamps = remaining_stamps - 1
+                WHERE purchased_card_id = ? AND remaining_stamps > 0";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('i', $idTesseraAcquistata);
+        $stmt->bind_param('i', $purchasedCardId);
         $stmt->execute();
 
         return $stmt->affected_rows > 0;

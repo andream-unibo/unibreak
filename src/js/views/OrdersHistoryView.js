@@ -16,7 +16,7 @@ export default {
     },
 
     created() {
-        if (!this.auth.utente) {
+        if (!this.auth.user) {
             const saved = sessionStorage.getItem('lastGuestOrder');
             if (saved) {
                 try {
@@ -31,19 +31,19 @@ export default {
     computed: {
         activeOrders() {
             return this.orders.filter(o =>
-                o.stato === 'in preparazione' || o.stato === 'pronto'
+                o.status === 'preparing' || o.status === 'ready'
             );
         },
 
         completedOrders() {
-            return this.orders.filter(o => o.stato === 'completato');
+            return this.orders.filter(o => o.status === 'delivered');
         },
 
         totalSpentLast4Weeks() {
             const fourWeeksAgo = Date.now() - 28 * 24 * 60 * 60 * 1000;
             return this.orders
-                .filter(o => new Date(o.data_ora_ordine).getTime() >= fourWeeksAgo)
-                .reduce((sum, o) => sum + Number(o.prezzo_totale), 0);
+                .filter(o => new Date(o.ordered_at).getTime() >= fourWeeksAgo)
+                .reduce((sum, o) => sum + Number(o.total_price), 0);
         }
     },
 
@@ -61,15 +61,15 @@ export default {
 
         formatItemsSummary(order) {
             const parts = [
-                ...(order.products || []).map(p => p.nome),
-                ...(order.menus || []).map(m => m.nome)
+                ...(order.products || []).map(p => p.name),
+                ...(order.menus || []).map(m => m.name)
             ];
             return parts.join(', ');
         }
     },
 
     async mounted() {
-        const userId = this.auth.utente?.id_utente;
+        const userId = this.auth.user?.user_id;
         if (!userId) {
             this.loading = false;
             return;
@@ -99,7 +99,7 @@ export default {
             </header>
 
             <!-- Utente non loggato -->
-            <div v-if="!auth.utente" class="space-y-4">
+            <div v-if="!auth.user" class="space-y-4">
                 <div v-if="lastGuestOrder" class="border border-border rounded-2xl p-5 bg-white space-y-3">
                     <div class="flex items-center justify-between">
                         <h2 class="text-base font-bold text-ink">Ultimo ordine (Ospite)</h2>
@@ -112,7 +112,7 @@ export default {
                     </p>
                     <ul v-if="lastGuestOrder.items && lastGuestOrder.items.length" class="space-y-1 pt-2 border-t border-border text-sm">
                         <li v-for="(item, idx) in lastGuestOrder.items" :key="idx" class="flex justify-between">
-                            <span>{{ item.nome }} x{{ item.qta }}</span>
+                            <span>{{ item.name }} x{{ item.qty }}</span>
                             <span>{{ formatPrice(item.subtotale) }}</span>
                         </li>
                     </ul>
@@ -150,23 +150,23 @@ export default {
 
                     <article
                         v-for="order in activeOrders"
-                        :key="order.id_ordine"
+                        :key="order.order_id"
                         class="border border-border rounded-xl p-4 bg-white flex items-center justify-between gap-3"
                     >
                         <div class="min-w-0">
                             <p class="font-bold text-sm text-ink">
-                                Ordine #{{ String(order.id_ordine).padStart(3, '0') }}
+                                Ordine #{{ String(order.order_id).padStart(3, '0') }}
                             </p>
                             <p class="text-xs text-muted truncate mt-0.5">
                                 {{ formatItemsSummary(order) }}
                             </p>
                             <p class="text-xs text-muted mt-1">
-                                Ritiro: <strong>{{ order.ora_ritiro }}</strong>
-                                · {{ formatPrice(order.prezzo_totale) }}
+                                Ritiro: <strong>{{ order.pickup_time }}</strong>
+                                · {{ formatPrice(order.total_price) }}
                             </p>
                         </div>
 
-                        <OrderStatusBadge :stato="order.stato" />
+                        <OrderStatusBadge :stato="order.status" />
                     </article>
                 </div>
 
@@ -198,19 +198,19 @@ export default {
                         <ul v-else class="divide-y divide-border">
                             <li
                                 v-for="order in completedOrders"
-                                :key="order.id_ordine"
+                                :key="order.order_id"
                                 class="px-4 py-3 flex items-center justify-between gap-3"
                             >
                                 <div class="min-w-0">
                                     <p class="font-bold text-sm text-ink">
-                                        Ordine #{{ String(order.id_ordine).padStart(3, '0') }}
+                                        Ordine #{{ String(order.order_id).padStart(3, '0') }}
                                     </p>
                                     <p class="text-xs text-muted truncate">
-                                        {{ formatDate(order.data_ora_ordine) }} · {{ formatItemsSummary(order) }}
+                                        {{ formatDate(order.ordered_at) }} · {{ formatItemsSummary(order) }}
                                     </p>
                                 </div>
                                 <span class="text-sm font-bold text-ink shrink-0">
-                                    {{ formatPrice(order.prezzo_totale) }}
+                                    {{ formatPrice(order.total_price) }}
                                 </span>
                             </li>
                         </ul>

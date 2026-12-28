@@ -47,18 +47,18 @@
         <nav aria-label="Navigazione principale" class="hidden sm:block">
             <ul class="flex items-center gap-4 text-sm font-semibold text-primary list-none m-0 p-0">
                 <li><router-link to="/" class="hover:underline">Menù</router-link></li>
-                <li><router-link to="/prodotti" class="hover:underline">Prodotti</router-link></li>
-                <li><router-link to="/ordini" class="hover:underline">Gestione ordini</router-link></li>
+                <li><router-link to="/products" class="hover:underline">Prodotti</router-link></li>
+                <li><router-link to="/manager-orders" class="hover:underline">Gestione ordini</router-link></li>
                 <li><router-link to="/my-orders" class="hover:underline">Ordini</router-link></li>
-                <template v-if="!auth.utente">
+                <template v-if="!auth.user">
                     <li><router-link to="/login" @click="clearRedirect" class="hover:underline">Accedi</router-link></li>
                     <li><router-link to="/register" @click="clearRedirect" class="hover:underline">Registrati</router-link></li>
                 </template>
                 <template v-else>
-                    <li><router-link to="/profilo" class="hover:underline">Profilo</router-link></li>
+                    <li><router-link to="/profile" class="hover:underline">Profilo</router-link></li>
                     <li>
                         <a href="#/" @click.prevent="esci" class="hover:underline">
-                            Esci ({{ auth.utente.nome }})
+                            Esci ({{ auth.user.first_name }})
                         </a>
                     </li>
                 </template>
@@ -72,18 +72,18 @@
         >
             <ul class="flex flex-col gap-1 text-sm font-semibold text-primary list-none m-0 p-0">
                 <li><router-link to="/" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Menù</router-link></li>
-                <li><router-link to="/prodotti" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Prodotti</router-link></li>
-                <li><router-link to="/ordini" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Gestione ordini</router-link></li>
+                <li><router-link to="/products" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Prodotti</router-link></li>
+                <li><router-link to="/manager-orders" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Gestione ordini</router-link></li>
                 <li><router-link to="/my-orders" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Ordini</router-link></li>
-                <template v-if="!auth.utente">
+                <template v-if="!auth.user">
                     <li><router-link to="/login" @click="menuOpen = false; clearRedirect()" class="block px-3 py-2 rounded-lg hover:bg-surface">Accedi</router-link></li>
                     <li><router-link to="/register" @click="menuOpen = false; clearRedirect()" class="block px-3 py-2 rounded-lg hover:bg-surface">Registrati</router-link></li>
                 </template>
                 <template v-else>
-                    <li><router-link to="/profilo" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Profilo</router-link></li>
+                    <li><router-link to="/profile" @click="menuOpen = false" class="block px-3 py-2 rounded-lg hover:bg-surface">Profilo</router-link></li>
                     <li>
                         <a href="#/" @click.prevent="menuOpen = false; esci()" class="block px-3 py-2 rounded-lg hover:bg-surface text-danger">
-                            Esci ({{ auth.utente.nome }})
+                            Esci ({{ auth.user.first_name }})
                         </a>
                     </li>
                 </template>
@@ -91,7 +91,7 @@
         </nav>
     </header>
 
-    <p v-if="errore" role="alert" class="mb-4 text-sm font-semibold text-danger">{{ errore }}</p>
+    <p v-if="error" role="alert" class="mb-4 text-sm font-semibold text-danger">{{ error }}</p>
 
     <main class="flex-1">
         <router-view></router-view>

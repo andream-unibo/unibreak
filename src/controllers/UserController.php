@@ -9,51 +9,53 @@ class UserController
         $this->userRepository = $userRepository;
     }
 
-    public function getUsers() {
+    public function getUsers()
+    {
         return ResponseHelper::json($this->userRepository->getAllUsers(), 200);
     }
 
-    public function getUser(int $id) {
-        $usr = $this->userRepository->getUserById($id);
-        
-        if ($usr === null) {
+    public function getUser(int $id)
+    {
+        $user = $this->userRepository->getUserById($id);
+
+        if ($user === null) {
             return ResponseHelper::error('No user found', 404);
         }
 
-        return ResponseHelper::json($usr, 200);
+        return ResponseHelper::json($user, 200);
     }
 
-    public function createUser() {
+    public function createUser()
+    {
         $input = json_decode(file_get_contents('php://input'), true);
 
         if (!$input) {
-            return ResponseHelper::error('Payload JSON non valido', 400);
+            return ResponseHelper::error('Invalid JSON payload', 400);
         }
 
         if (
-            empty($input['nome']) ||
-            empty($input['cognome']) ||
-            empty($input['email_universitaria']) ||
+            empty($input['first_name']) ||
+            empty($input['last_name']) ||
+            empty($input['university_email']) ||
             empty($input['password']) ||
-            empty($input['ruolo'])
+            empty($input['role'])
         ) {
-            return ResponseHelper::error('Campi obbligatori mancanti', 400);
+            return ResponseHelper::error('Missing required fields', 400);
         }
 
         $hashedPassword = password_hash($input['password'], PASSWORD_DEFAULT);
         $userId = $this->userRepository->createUser(
-            $input['nome'],
-            $input['cognome'],
-            $input['email_universitaria'],
+            $input['first_name'],
+            $input['last_name'],
+            $input['university_email'],
             $hashedPassword,
-            $input['ruolo'],
-            $input['percorso_immagine_profilo'] ?? null
+            $input['role'],
+            $input['profile_image_path'] ?? null
         );
 
         return ResponseHelper::json([
-            'message' => 'Utente creato con successo',
-            'id_utente' => $userId
+            'message' => 'User created successfully',
+            'user_id' => $userId,
         ], 201);
     }
-
 }

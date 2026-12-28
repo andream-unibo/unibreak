@@ -30,17 +30,17 @@ export default {
             const list = this.products.filter(p => {
                 const matchesCategory =
                     this.selectedTab === 'all' ||
-                    String(p.id_categoria) === String(this.selectedTab);
+                    String(p.category_id) === String(this.selectedTab);
                 const matchesSearch =
-                    !query || p.nome.toLowerCase().includes(query);
+                    !query || p.name.toLowerCase().includes(query);
                 return matchesCategory && matchesSearch;
             });
 
             if (this.selectedTab === 'all') {
                 const seen = new Set();
                 return list.filter(p => {
-                    if (seen.has(p.id_prodotto)) return false;
-                    seen.add(p.id_prodotto);
+                    if (seen.has(p.product_id)) return false;
+                    seen.add(p.product_id);
                     return true;
                 });
             }
@@ -125,18 +125,18 @@ export default {
 
                 <button
                     v-for="cat in categories"
-                    :key="cat.id_categoria"
+                    :key="cat.category_id"
                     type="button"
-                    @click="selectedTab = cat.id_categoria"
-                    :aria-pressed="selectedTab === cat.id_categoria"
+                    @click="selectedTab = cat.category_id"
+                    :aria-pressed="selectedTab === cat.category_id"
                     :class="[
                         'px-4 py-1.5 rounded-full text-sm border transition',
-                        selectedTab === cat.id_categoria
+                        selectedTab === cat.category_id
                             ? 'bg-primary text-white border-primary font-semibold'
                             : 'bg-white text-ink border-border hover:bg-[#f2ecf8]'
                     ]"
                 >
-                    {{ cat.nome }}
+                    {{ cat.name }}
                 </button>
 
                 <button
@@ -165,7 +165,7 @@ export default {
 
                 <article
                     v-for="menu in filteredMenus"
-                    :key="menu.id_menu"
+                    :key="menu.menu_id"
                     class="bg-white border border-border rounded-2xl p-3.5 shadow-sm flex flex-col justify-between"
                 >
                     <div>
@@ -174,10 +174,10 @@ export default {
                                 Combo
                             </span>
                             <img
-                                v-if="menu.percorso_immagine1 && !brokenMenuImages[menu.id_menu]"
-                                :src="menu.percorso_immagine1"
+                                v-if="menu.image_path && !brokenMenuImages[menu.menu_id]"
+                                :src="menu.image_path"
                                 :alt="menu.menu_name"
-                                @error="brokenMenuImages[menu.id_menu] = true"
+                                @error="brokenMenuImages[menu.menu_id] = true"
                                 class="w-full h-full object-cover"
                             />
                             <span v-else class="text-xs font-medium text-gray-400">Immagine</span>
@@ -187,14 +187,14 @@ export default {
                         <p class="text-xs text-muted mt-0.5">
                             {{ menu.products.map(p => p.product_name).join(' + ') }}
                         </p>
-                        <p class="text-sm font-bold text-primary mt-1.5">{{ formatPrice(menu.prezzo_menu) }}</p>
+                        <p class="text-sm font-bold text-primary mt-1.5">{{ formatPrice(menu.menu_price) }}</p>
                     </div>
 
                     <QuantitySelector
-                        :qty="cart.getMenuQty(menu.id_menu)"
+                        :qty="cart.getMenuQty(menu.menu_id)"
                         :item-name="menu.menu_name"
                         @add="cart.addMenu(menu)"
-                        @remove="cart.removeMenu(menu.id_menu)"
+                        @remove="cart.removeMenu(menu.menu_id)"
                     />
                 </article>
             </div>
@@ -207,11 +207,11 @@ export default {
 
                 <ProductCard
                     v-for="product in filteredProducts"
-                    :key="product.id_prodotto"
+                    :key="product.product_id"
                     :product="product"
-                    :qty="cart.getProductQty(product.id_prodotto)"
+                    :qty="cart.getProductQty(product.product_id)"
                     @add="cart.addProduct(product)"
-                    @remove="cart.removeProduct(product.id_prodotto)"
+                    @remove="cart.removeProduct(product.product_id)"
                 />
             </div>
 

@@ -35,9 +35,9 @@ export default {
                     </div>
 
                     <img
-                        v-if="product.percorso_immagine && !imageBroken"
-                        :src="product.percorso_immagine"
-                        :alt="product.nome"
+                        v-if="product.image_path && !imageBroken"
+                        :src="product.image_path"
+                        :alt="product.name"
                         @error="imageBroken = true"
                         class="w-full h-full object-cover"
                     />
@@ -45,7 +45,7 @@ export default {
                 </div>
 
                 <h2 class="font-bold text-sm text-ink leading-snug">
-                    {{ product.nome }}
+                    {{ product.name }}
                 </h2>
 
                 <div class="flex items-baseline gap-1.5 mt-1">
@@ -53,14 +53,14 @@ export default {
                         {{ formatPrice(product.final_price) }}
                     </span>
                     <span v-if="product.discount_percentage > 0" class="text-xs text-[#9b95a6] line-through">
-                        {{ formatPrice(product.prezzo_base) }}
+                        {{ formatPrice(product.base_price) }}
                     </span>
                 </div>
             </div>
 
             <QuantitySelector
                 :qty="qty"
-                :item-name="product.nome"
+                :item-name="product.name"
                 @add="$emit('add')"
                 @remove="$emit('remove')"
             />

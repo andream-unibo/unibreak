@@ -1,5 +1,6 @@
-export const NonTrovata = {
+export const NotFoundView = {
     data() {
+        return {};
     },
     template: /*html*/`
         <section>

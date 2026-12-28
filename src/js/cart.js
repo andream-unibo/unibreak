@@ -1,76 +1,84 @@
 const { reactive } = Vue;
 
 export const cart = reactive({
-    products: [], // [{ id_prodotto, nome, price, qta }]
-    menus: [],    // [{ id_menu, nome, price, qta }]
+    products: [], // [{ product_id, name, price, qty }]
+    menus: [],    // [{ menu_id, name, price, qty }]
 
     addProduct(product) {
-        const existing = this.products.find(p => p.id_prodotto === product.id_prodotto);
+        const existing = this.products.find(p => p.product_id === product.product_id);
         if (existing) {
-            existing.qta++;
+            existing.qty++;
         } else {
             this.products.push({
-                id_prodotto: product.id_prodotto,
-                nome: product.nome,
+                product_id: product.product_id,
+                name: product.name,
                 price: Number(product.final_price),
-                qta: 1
+                qty: 1
             });
         }
     },
 
     removeProduct(productId) {
-        const index = this.products.findIndex(p => p.id_prodotto === productId);
+        const index = this.products.findIndex(p => p.product_id === productId);
         if (index === -1) return;
-        if (this.products[index].qta > 1) {
-            this.products[index].qta--;
+        if (this.products[index].qty > 1) {
+            this.products[index].qty--;
         } else {
             this.products.splice(index, 1);
         }
     },
 
     getProductQty(productId) {
-        const item = this.products.find(p => p.id_prodotto === productId);
-        return item ? item.qta : 0;
+        const item = this.products.find(p => p.product_id === productId);
+        return item ? item.qty : 0;
     },
 
     addMenu(menu) {
-        const existing = this.menus.find(m => m.id_menu === menu.id_menu);
+        const existing = this.menus.find(m => m.menu_id === menu.menu_id);
         if (existing) {
-            existing.qta++;
+            existing.qty++;
         } else {
             this.menus.push({
-                id_menu: menu.id_menu,
-                nome: menu.menu_name,
-                price: Number(menu.prezzo_menu),
-                qta: 1
+                menu_id: menu.menu_id,
+                name: menu.menu_name,
+                price: Number(menu.menu_price),
+                qty: 1
             });
         }
     },
 
     removeMenu(menuId) {
-        const index = this.menus.findIndex(m => m.id_menu === menuId);
+        const index = this.menus.findIndex(m => m.menu_id === menuId);
         if (index === -1) return;
-        if (this.menus[index].qta > 1) {
-            this.menus[index].qta--;
+        if (this.menus[index].qty > 1) {
+            this.menus[index].qty--;
         } else {
             this.menus.splice(index, 1);
         }
     },
 
     getMenuQty(menuId) {
-        const item = this.menus.find(m => m.id_menu === menuId);
-        return item ? item.qta : 0;
+        const item = this.menus.find(m => m.menu_id === menuId);
+        return item ? item.qty : 0;
     },
 
     getTotalItems() {
-        const prodQty = this.products.reduce((sum, p) => sum + p.qta, 0);
-        const menuQty = this.menus.reduce((sum, m) => sum + m.qta, 0);
-        return prodQty + menuQty;
+        return this.totalCount;
     },
 
     getTotalPrice() {
-        const prodTot = this.products.reduce((sum, p) => sum + p.price * p.qta, 0);
-        const menuTot = this.menus.reduce((sum, m) => sum + m.price * m.qta, 0);
+        return this.totalPrice;
+    },
+
+    get totalCount() {
+        const prodQty = this.products.reduce((sum, p) => sum + p.qty, 0);
+        const menuQty = this.menus.reduce((sum, m) => sum + m.qty, 0);
+        return prodQty + menuQty;
+    },
+
+    get totalPrice() {
+        const prodTot = this.products.reduce((sum, p) => sum + p.price * p.qty, 0);
+        const menuTot = this.menus.reduce((sum, m) => sum + m.price * m.qty, 0);
         return prodTot + menuTot;
     },
 

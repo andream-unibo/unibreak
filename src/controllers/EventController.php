@@ -11,31 +11,31 @@ class EventController
 
     public function createEvent()
     {
-        if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::error('Non autenticato', 401);
+        if (empty($_SESSION['user_id'])) {
+            return ResponseHelper::error('Not authenticated', 401);
         }
 
-        $idUtente = (int) $_SESSION['id_utente'];
+        $userId = (int) $_SESSION['user_id'];
 
         do {
-            $codice = 'EVT-' . strtoupper(bin2hex(random_bytes(4)));
-        } while ($this->eventRepository->existsByCode($codice));
+            $code = 'EVT-' . strtoupper(bin2hex(random_bytes(4)));
+        } while ($this->eventRepository->existsByCode($code));
 
-        $this->eventRepository->createEvent($codice, $idUtente);
+        $this->eventRepository->createEvent($code, $userId);
 
         return ResponseHelper::json([
-            'message' => 'Evento creato con successo',
-            'codice' => $codice
+            'message' => 'Event created successfully',
+            'code'    => $code,
         ], 201);
     }
 
     public function getMyEvents()
     {
-        if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::error('Non autenticato', 401);
+        if (empty($_SESSION['user_id'])) {
+            return ResponseHelper::error('Not authenticated', 401);
         }
 
-        $events = $this->eventRepository->getEventsByUser((int) $_SESSION['id_utente']);
+        $events = $this->eventRepository->getEventsByUser((int) $_SESSION['user_id']);
         return ResponseHelper::json($events, 200);
     }
 }

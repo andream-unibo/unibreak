@@ -17,63 +17,63 @@ class CardController
 
     public function getMyCards()
     {
-        if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::error('Non autenticato', 401);
+        if (empty($_SESSION['user_id'])) {
+            return ResponseHelper::error('Not authenticated', 401);
         }
 
-        $cards = $this->cardRepository->getUserCards((int) $_SESSION['id_utente']);
+        $cards = $this->cardRepository->getUserCards((int) $_SESSION['user_id']);
         return ResponseHelper::json($cards, 200);
     }
 
-    public function purchaseCard(int $idTessera)
+    public function purchaseCard(int $cardId)
     {
-        if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::error('Non autenticato', 401);
+        if (empty($_SESSION['user_id'])) {
+            return ResponseHelper::error('Not authenticated', 401);
         }
 
-        $card = $this->cardRepository->getCardById($idTessera);
+        $card = $this->cardRepository->getCardById($cardId);
         if (!$card) {
-            return ResponseHelper::error('Tessera non trovata', 404);
+            return ResponseHelper::error('Card not found', 404);
         }
 
         $purchasedId = $this->cardRepository->purchaseCard(
-            (int) $_SESSION['id_utente'],
-            $idTessera,
-            (int) $card['numero_bollini']
+            (int) $_SESSION['user_id'],
+            $cardId,
+            (int) $card['stamp_count']
         );
 
         return ResponseHelper::json([
-            'message' => 'Tessera acquistata con successo',
-            'id_tessera_acquistata' => $purchasedId
+            'message'           => 'Card purchased successfully',
+            'purchased_card_id' => $purchasedId,
         ], 201);
     }
 
-    public function useStamp(int $idTesseraAcquistata)
+    public function useStamp(int $purchasedCardId)
     {
-        if (empty($_SESSION['id_utente'])) {
-            return ResponseHelper::error('Non autenticato', 401);
+        if (empty($_SESSION['user_id'])) {
+            return ResponseHelper::error('Not authenticated', 401);
         }
 
-        $card = $this->cardRepository->getPurchasedCardById($idTesseraAcquistata);
+        $card = $this->cardRepository->getPurchasedCardById($purchasedCardId);
         if (!$card) {
-            return ResponseHelper::error('Tessera acquistata non trovata', 404);
+            return ResponseHelper::error('Purchased card not found', 404);
         }
 
-        if ((int) $card['id_utente'] !== (int) $_SESSION['id_utente']) {
-            return ResponseHelper::error('Non autorizzato', 403);
+        if ((int) $card['user_id'] !== (int) $_SESSION['user_id']) {
+            return ResponseHelper::error('Forbidden', 403);
         }
 
-        if ((int) $card['bollini_residui'] <= 0) {
-            return ResponseHelper::error('Tessera già esaurita', 400);
+        if ((int) $card['remaining_stamps'] <= 0) {
+            return ResponseHelper::error('Card already exhausted', 400);
         }
 
-        $this->cardRepository->useStamp($idTesseraAcquistata);
-        $remaining = (int) $card['bollini_residui'] - 1;
+        $this->cardRepository->useStamp($purchasedCardId);
+        $remaining = (int) $card['remaining_stamps'] - 1;
 
         return ResponseHelper::json([
-            'message' => $remaining === 0 ? 'Bollino utilizzato, tessera esaurita' : 'Bollino utilizzato',
-            'bollini_residui' => $remaining,
-            'attiva' => $remaining > 0
+            'message'          => $remaining === 0 ? 'Stamp used, card exhausted' : 'Stamp used',
+            'remaining_stamps' => $remaining,
+            'active'           => $remaining > 0,
         ], 200);
     }
 }

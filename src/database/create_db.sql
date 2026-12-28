@@ -4,180 +4,180 @@ CREATE DATABASE IF NOT EXISTS bar_universitario
 
 USE bar_universitario;
 
--- ==================== ENTITÀ PRINCIPALI ====================
+-- ==================== MAIN ENTITIES ====================
 
-CREATE TABLE utente (
-    id_utente INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(50) NOT NULL,
-    cognome VARCHAR(50) NOT NULL,
-    email_universitaria VARCHAR(100) NOT NULL UNIQUE,
+CREATE TABLE user (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    university_email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
-    ruolo ENUM('studente', 'professore') NOT NULL,
-    saldo_conto DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-    percorso_immagine_profilo VARCHAR(255) DEFAULT NULL
+    role ENUM('student', 'professor') NOT NULL,
+    account_balance DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    profile_image_path VARCHAR(255) DEFAULT NULL
 );
 
-CREATE TABLE gestore (
-    id_gestore INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    credenziali VARCHAR(255) NOT NULL UNIQUE
+CREATE TABLE manager (
+    manager_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    credentials VARCHAR(255) NOT NULL UNIQUE
 );
 
-CREATE TABLE evento (
-    codice VARCHAR(20) PRIMARY KEY,
-    attivo BOOLEAN NOT NULL DEFAULT TRUE,
-    data_creazione DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_utente INT NOT NULL,
-    FOREIGN KEY (id_utente) REFERENCES utente(id_utente)
+CREATE TABLE event (
+    code VARCHAR(20) PRIMARY KEY,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    user_id INT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES user(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE ricarica (
-    id_ricarica INT AUTO_INCREMENT PRIMARY KEY,
-    importo DECIMAL(10, 2) NOT NULL,
-    data_ora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_utente INT NOT NULL,
-    FOREIGN KEY (id_utente) REFERENCES utente(id_utente)
+CREATE TABLE top_up (
+    top_up_id INT AUTO_INCREMENT PRIMARY KEY,
+    amount DECIMAL(10, 2) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    user_id INT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES user(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE tessera (
-    id_tessera INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    descrizione TEXT,
-    prezzo DECIMAL(10, 2) NOT NULL,
-    numero_bollini INT NOT NULL,
-    percorso_immagine VARCHAR(255) DEFAULT NULL
+CREATE TABLE card (
+    card_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    price DECIMAL(10, 2) NOT NULL,
+    stamp_count INT NOT NULL,
+    image_path VARCHAR(255) DEFAULT NULL
 );
 
-CREATE TABLE tessera_acquistata (
-    id_tessera_acquistata INT AUTO_INCREMENT PRIMARY KEY,
-    bollini_residui INT NOT NULL,
-    data_acquisto DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_utente INT NOT NULL,
-    id_tessera INT NOT NULL,
-    FOREIGN KEY (id_utente) REFERENCES utente(id_utente)
+CREATE TABLE purchased_card (
+    purchased_card_id INT AUTO_INCREMENT PRIMARY KEY,
+    remaining_stamps INT NOT NULL,
+    purchased_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    user_id INT NOT NULL,
+    card_id INT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES user(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY (id_tessera) REFERENCES tessera(id_tessera)
+    FOREIGN KEY (card_id) REFERENCES card(card_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE ordine (
-    id_ordine INT AUTO_INCREMENT PRIMARY KEY,
-    data_ora_ordine DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    ora_ritiro TIME NOT NULL,
-    nome_ritiro VARCHAR(100) NOT NULL,
-    num_tavolo INT DEFAULT NULL,
-    da_asporto BOOLEAN NOT NULL DEFAULT FALSE,
-    metodo_pagamento VARCHAR(50) NOT NULL,
-    stato ENUM('in preparazione', 'pronto', 'consegnato') NOT NULL DEFAULT 'in preparazione',
-    tipo ENUM('app', 'da_tessera') NOT NULL,
-    prezzo_totale DECIMAL(10, 2) DEFAULT NULL,
-    id_utente INT DEFAULT NULL,
-    codice_evento VARCHAR(20) DEFAULT NULL,
-    id_tessera_acquistata INT DEFAULT NULL,
-    id_gestore_pronto INT DEFAULT NULL,
-    id_gestore_consegnato INT DEFAULT NULL,
-    FOREIGN KEY (id_utente) REFERENCES utente(id_utente)
+CREATE TABLE `order` (
+    order_id INT AUTO_INCREMENT PRIMARY KEY,
+    ordered_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    pickup_time TIME NOT NULL,
+    pickup_name VARCHAR(100) NOT NULL,
+    table_number INT DEFAULT NULL,
+    takeaway BOOLEAN NOT NULL DEFAULT FALSE,
+    payment_method VARCHAR(50) NOT NULL,
+    status ENUM('preparing', 'ready', 'delivered') NOT NULL DEFAULT 'preparing',
+    type ENUM('app', 'from_card') NOT NULL,
+    total_price DECIMAL(10, 2) DEFAULT NULL,
+    user_id INT DEFAULT NULL,
+    event_code VARCHAR(20) DEFAULT NULL,
+    purchased_card_id INT DEFAULT NULL,
+    ready_manager_id INT DEFAULT NULL,
+    delivered_manager_id INT DEFAULT NULL,
+    FOREIGN KEY (user_id) REFERENCES user(user_id)
         ON DELETE SET NULL ON UPDATE CASCADE,
-    FOREIGN KEY (codice_evento) REFERENCES evento(codice)
+    FOREIGN KEY (event_code) REFERENCES event(code)
         ON DELETE SET NULL ON UPDATE CASCADE,
-    FOREIGN KEY (id_tessera_acquistata) REFERENCES tessera_acquistata(id_tessera_acquistata)
+    FOREIGN KEY (purchased_card_id) REFERENCES purchased_card(purchased_card_id)
         ON DELETE SET NULL ON UPDATE CASCADE,
-    FOREIGN KEY (id_gestore_pronto) REFERENCES gestore(id_gestore)
+    FOREIGN KEY (ready_manager_id) REFERENCES manager(manager_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY (id_gestore_consegnato) REFERENCES gestore(id_gestore)
+    FOREIGN KEY (delivered_manager_id) REFERENCES manager(manager_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE prodotto (
-    id_prodotto INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    prezzo_base DECIMAL(8, 2) NOT NULL,
-    quantita_disponibile INT NOT NULL DEFAULT 0,
-    novita_fino_a DATE DEFAULT NULL,
-    percorso_immagine VARCHAR(255) DEFAULT NULL,
-    id_gestore INT NOT NULL,
-    FOREIGN KEY (id_gestore) REFERENCES gestore(id_gestore)
+CREATE TABLE product (
+    product_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    base_price DECIMAL(8, 2) NOT NULL,
+    available_quantity INT NOT NULL DEFAULT 0,
+    new_until DATE DEFAULT NULL,
+    image_path VARCHAR(255) DEFAULT NULL,
+    manager_id INT NOT NULL,
+    FOREIGN KEY (manager_id) REFERENCES manager(manager_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE TABLE refill (
-    id_refill INT AUTO_INCREMENT PRIMARY KEY,
-    quantita INT NOT NULL,
-    data_ora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_gestore INT NOT NULL,
-    id_prodotto INT NOT NULL,
-    FOREIGN KEY (id_gestore) REFERENCES gestore(id_gestore)
+    refill_id INT AUTO_INCREMENT PRIMARY KEY,
+    quantity INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    manager_id INT NOT NULL,
+    product_id INT NOT NULL,
+    FOREIGN KEY (manager_id) REFERENCES manager(manager_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY (id_prodotto) REFERENCES prodotto(id_prodotto)
+    FOREIGN KEY (product_id) REFERENCES product(product_id)
         ON DELETE CASCADE ON UPDATE CASCADE
 );
 
-CREATE TABLE categoria (
-    id_categoria INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(50) NOT NULL UNIQUE
+CREATE TABLE category (
+    category_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE
 );
 
-CREATE TABLE sconto (
-    id_sconto INT AUTO_INCREMENT PRIMARY KEY,
-    percentuale DECIMAL(5, 2) NOT NULL,
-    data_inizio DATE NOT NULL,
-    data_fine DATE NOT NULL,
-    id_prodotto INT NOT NULL,
-    id_gestore INT NOT NULL,
-    FOREIGN KEY (id_prodotto) REFERENCES prodotto(id_prodotto)
+CREATE TABLE discount (
+    discount_id INT AUTO_INCREMENT PRIMARY KEY,
+    percentage DECIMAL(5, 2) NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    product_id INT NOT NULL,
+    manager_id INT NOT NULL,
+    FOREIGN KEY (product_id) REFERENCES product(product_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    FOREIGN KEY (id_gestore) REFERENCES gestore(id_gestore)
+    FOREIGN KEY (manager_id) REFERENCES manager(manager_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE TABLE menu (
-    id_menu INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    prezzo_menu DECIMAL(8, 2) NOT NULL
+    menu_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    menu_price DECIMAL(8, 2) NOT NULL
 );
 
--- ==================== TABELLE PONTE (ASSOCIAZIONI N:M) ====================
+-- ==================== JUNCTION TABLES (N:M) ====================
 
-CREATE TABLE ordine_prodotto (
-    id_ordine INT NOT NULL,
-    id_prodotto INT NOT NULL,
-    qta INT NOT NULL DEFAULT 1,
-    PRIMARY KEY (id_ordine, id_prodotto),
-    FOREIGN KEY (id_ordine) REFERENCES ordine(id_ordine)
+CREATE TABLE order_product (
+    order_id INT NOT NULL,
+    product_id INT NOT NULL,
+    qty INT NOT NULL DEFAULT 1,
+    PRIMARY KEY (order_id, product_id),
+    FOREIGN KEY (order_id) REFERENCES `order`(order_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    FOREIGN KEY (id_prodotto) REFERENCES prodotto(id_prodotto)
+    FOREIGN KEY (product_id) REFERENCES product(product_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE ordine_menu (
-    id_ordine INT NOT NULL,
-    id_menu INT NOT NULL,
-    qta INT NOT NULL DEFAULT 1,
-    PRIMARY KEY (id_ordine, id_menu),
-    FOREIGN KEY (id_ordine) REFERENCES ordine(id_ordine)
+CREATE TABLE order_menu (
+    order_id INT NOT NULL,
+    menu_id INT NOT NULL,
+    qty INT NOT NULL DEFAULT 1,
+    PRIMARY KEY (order_id, menu_id),
+    FOREIGN KEY (order_id) REFERENCES `order`(order_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    FOREIGN KEY (id_menu) REFERENCES menu(id_menu)
+    FOREIGN KEY (menu_id) REFERENCES menu(menu_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE menu_prodotto (
-    id_menu INT NOT NULL,
-    id_prodotto INT NOT NULL,
-    PRIMARY KEY (id_menu, id_prodotto),
-    FOREIGN KEY (id_menu) REFERENCES menu(id_menu)
+CREATE TABLE menu_product (
+    menu_id INT NOT NULL,
+    product_id INT NOT NULL,
+    PRIMARY KEY (menu_id, product_id),
+    FOREIGN KEY (menu_id) REFERENCES menu(menu_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    FOREIGN KEY (id_prodotto) REFERENCES prodotto(id_prodotto)
+    FOREIGN KEY (product_id) REFERENCES product(product_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE prodotto_categoria (
-    id_prodotto INT NOT NULL,
-    id_categoria INT NOT NULL,
-    PRIMARY KEY (id_prodotto, id_categoria),
-    FOREIGN KEY (id_prodotto) REFERENCES prodotto(id_prodotto)
+CREATE TABLE product_category (
+    product_id INT NOT NULL,
+    category_id INT NOT NULL,
+    PRIMARY KEY (product_id, category_id),
+    FOREIGN KEY (product_id) REFERENCES product(product_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    FOREIGN KEY (id_categoria) REFERENCES categoria(id_categoria)
+    FOREIGN KEY (category_id) REFERENCES category(category_id)
         ON DELETE CASCADE ON UPDATE CASCADE
 );

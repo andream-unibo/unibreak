@@ -5,9 +5,9 @@ export const Register = {
         return {
             nome: '',
             cognome: '',
-            email_universitaria: '',
+            university_email: '',
             password: '',
-            ruolo: 'studente',
+            role: 'student',
             submitting: false,
             error: ''
         };
@@ -21,11 +21,11 @@ export const Register = {
                 await register({
                     nome: this.nome,
                     cognome: this.cognome,
-                    email_universitaria: this.email_universitaria,
+                    university_email: this.university_email,
                     password: this.password,
-                    ruolo: this.ruolo
+                    role: this.role
                 });
-                await login(this.email_universitaria, this.password);
+                await login(this.university_email, this.password);
                 const redirect = sessionStorage.getItem('redirectAfterLogin') || '/';
                 sessionStorage.removeItem('redirectAfterLogin');
                 await this.$router.push(redirect);
@@ -91,7 +91,7 @@ export const Register = {
                         <input
                             id="reg-email"
                             type="email"
-                            v-model.trim="email_universitaria"
+                            v-model.trim="university_email"
                             required
                             placeholder="nome.cognome@studio.unibo.it"
                             class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
@@ -117,11 +117,11 @@ export const Register = {
                         <div class="grid grid-cols-2 gap-2.5">
                             <button
                                 type="button"
-                                @click="ruolo = 'studente'"
-                                :aria-pressed="ruolo === 'studente'"
+                                @click="role = 'student'"
+                                :aria-pressed="role === 'student'"
                                 :class="[
                                     'py-2 px-3.5 rounded-xl text-sm border transition',
-                                    ruolo === 'studente'
+                                    role === 'student'
                                         ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
                                         : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
                                 ]"
@@ -130,11 +130,11 @@ export const Register = {
                             </button>
                             <button
                                 type="button"
-                                @click="ruolo = 'professore'"
-                                :aria-pressed="ruolo === 'professore'"
+                                @click="role = 'professor'"
+                                :aria-pressed="role === 'professor'"
                                 :class="[
                                     'py-2 px-3.5 rounded-xl text-sm border transition',
-                                    ruolo === 'professore'
+                                    role === 'professor'
                                         ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
                                         : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
                                 ]"

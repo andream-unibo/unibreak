@@ -1,144 +1,140 @@
-export async function richiestaAPI(path, options = {}) {
-    const risposta = await fetch('/api/' + path, { cache: 'no-store', ...options });
-    if (risposta.status === 204) return null;
-    const dati = await risposta.json();
-    if (!risposta.ok) {
-        const errore = new Error(dati.errore || 'Errore HTTP: ' + risposta.status);
-        errore.status = risposta.status;
-        throw errore;
+export async function apiRequest(path, options = {}) {
+    const response = await fetch('/api/' + path, { cache: 'no-store', ...options });
+    if (response.status === 204) return null;
+    const data = await response.json();
+    if (!response.ok) {
+        const error = new Error(data.error || data.errore || 'HTTP Error: ' + response.status);
+        error.status = response.status;
+        throw error;
     }
-    return dati;
+    return data;
 }
 
-export function jsonOptions(method, dati) {
+export function jsonOptions(method, data) {
     return {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dati)
+        body: JSON.stringify(data)
     };
 }
 
-export function adattaProdottiCompleti(righe) {
-    return righe.map(r => ({
-        id: Number(r.id_prodotto),
-        nome: r.nome,
-        prezzo: Number(r.prezzo_base),
-        quantita: Number(r.quantita_disponibile),
-        nuovaQuantita: 0,
-        categorie: r.categorie ? r.categorie.split(',').map(c => c.trim()) : [],
-        percentuale: r.percentuale !== null && r.percentuale !== undefined ? Number(r.percentuale) : null,
-        dataInizio: r.data_inizio || null,
-        dataFine: r.data_fine || null,
-        immagine: r.percorso_immagine || null
+export function adaptCompleteProducts(rows) {
+    return rows.map(r => ({
+        id: Number(r.product_id),
+        name: r.name,
+        price: Number(r.base_price),
+        quantity: Number(r.available_quantity),
+        newQuantity: 0,
+        categories: r.categories ? r.categories.split(',').map(c => c.trim()) : [],
+        percentage: r.percentage !== null && r.percentage !== undefined ? Number(r.percentage) : null,
+        startDate: r.start_date || null,
+        endDate: r.end_date || null,
+        image: r.image_path || null
     }));
 }
 
-export async function caricaProdottiCompleti() {
-    const dati = await richiestaAPI('prodottiCompleti');
-    return adattaProdottiCompleti(dati);
+export async function loadCompleteProducts() {
+    const data = await apiRequest('products/complete');
+    return adaptCompleteProducts(data);
 }
 
-export async function aggiornaQuantitaProdotto(id, quantita) {
-    const dati = await richiestaAPI(
-        `prodotti/${id}/quantita/${quantita}`,
-        {method: 'PATCH'}
+export async function updateProductQuantity(id, quantity) {
+    const data = await apiRequest(
+        `products/${id}/quantity/${quantity}`,
+        { method: 'PATCH' }
     );
-    modifiche.value++; // segnala che il DB è stato aggiornato
-    return dati;
+    changes.value++;
+    return data;
 }
 
-export async function caricaCategorie() {
-    const dati = await richiestaAPI('categorie');
-    return dati.map(c => ({
-        id: Number(c.id_categoria),
-        nome: c.nome
+export async function loadCategories() {
+    const data = await apiRequest('categories');
+    return data.map(c => ({
+        id: Number(c.category_id),
+        name: c.name
     }));
 }
 
-export async function creaProdotto(prodotto) {
+export async function createProduct(product) {
     const formData = new FormData();
-    formData.append('nome', prodotto.nome);
-    formData.append('prezzo_base', prodotto.prezzo_base);
-    formData.append('quantita_disponibile', prodotto.quantita_disponibile);
+    formData.append('name', product.name);
+    formData.append('base_price', product.base_price);
+    formData.append('available_quantity', product.available_quantity);
 
-    if (prodotto.immagine) {
-        formData.append('immagine', prodotto.immagine);
+    if (product.image) {
+        formData.append('image', product.image);
     }
 
-    // Per le categorie (array di ID)
-    prodotto.categorie.forEach(idCat => {
-        formData.append('categorie[]', idCat);
+    product.categories.forEach(catId => {
+        formData.append('categories[]', catId);
     });
 
-    const response = await fetch('/api/prodotti', { // usa il tuo URL reale
+    const response = await fetch('/api/products', {
         method: 'POST',
         body: formData
-        // NON mettere headers: { 'Content-Type': 'multipart/form-data' }
     });
 
-    const dati = await response.json();
+    const data = await response.json();
     if (!response.ok) {
-        throw new Error(dati.errore || 'Errore durante la creazione del prodotto');
+        throw new Error(data.error || 'Error creating product');
     }
 
-    modifiche.value++;
-    return dati;
+    changes.value++;
+    return data;
 }
 
-export async function creaSconto(sconto) {
-    const dati = await richiestaAPI('prodotti/sconti', {
+export async function createDiscount(discount) {
+    const data = await apiRequest('products/discounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(sconto)
+        body: JSON.stringify(discount)
     });
-    modifiche.value++;
-    return dati;
+    changes.value++;
+    return data;
 }
 
-export async function caricaTessere() {
-    return await richiestaAPI('tessere');
+export async function loadCards() {
+    return await apiRequest('cards');
 }
 
-export async function caricaMieTessere() {
-    return await richiestaAPI('tessere/possedute');
+export async function loadMyCards() {
+    return await apiRequest('cards/owned');
 }
 
-export async function acquistaTessera(idTessera) {
-    return await richiestaAPI(`tessere/${idTessera}/acquista`, { method: 'POST' });
+export async function purchaseCard(cardId) {
+    return await apiRequest(`cards/${cardId}/purchase`, { method: 'POST' });
 }
 
-export async function usaBollino(idTesseraAcquistata) {
-    return await richiestaAPI(`tessere/${idTesseraAcquistata}/usa`, { method: 'POST' });
+export async function useStamp(purchasedCardId) {
+    return await apiRequest(`cards/${purchasedCardId}/use`, { method: 'POST' });
 }
 
-export async function creaEvento() {
-    return await richiestaAPI('eventi', { method: 'POST' });
+export async function createEvent() {
+    return await apiRequest('events', { method: 'POST' });
 }
 
-export async function caricaMieiEventi() {
-    return await richiestaAPI('eventi');
+export async function loadMyEvents() {
+    return await apiRequest('events');
 }
 
-
-
-export async function caricaOrdiniInPreparazione() {
-    return await richiestaAPI('ordini/in-preparazione');
+export async function loadPreparingOrders() {
+    return await apiRequest('orders/preparing');
 }
 
-export async function caricaOrdiniDaConsegnare() {
-    return await richiestaAPI('ordini/da-consegnare');
+export async function loadReadyOrders() {
+    return await apiRequest('orders/ready');
 }
 
-export async function segnaOrdinePronto(idOrdine) {
-    const dati = await richiestaAPI(`ordini/${idOrdine}/pronto`, { method: 'PATCH' });
-    modifiche.value++;
-    return dati;
+export async function markOrderReady(orderId) {
+    const data = await apiRequest(`orders/${orderId}/ready`, { method: 'PATCH' });
+    changes.value++;
+    return data;
 }
 
-export async function segnaOrdineConsegnato(idOrdine) {
-    const dati = await richiestaAPI(`ordini/${idOrdine}/consegnato`, { method: 'PATCH' });
-    modifiche.value++;
-    return dati;
+export async function markOrderDelivered(orderId) {
+    const data = await apiRequest(`orders/${orderId}/delivered`, { method: 'PATCH' });
+    changes.value++;
+    return data;
 }
 
-export const modifiche = Vue.ref(0);
+export const changes = Vue.ref(0);

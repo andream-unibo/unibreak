@@ -48,7 +48,7 @@ export default {
 
                 <ul class="space-y-1.5 pt-2 border-t border-border">
                     <li v-for="(item, idx) in order.items" :key="idx" class="flex justify-between text-ink">
-                        <span>{{ item.nome }} <span class="text-muted">x{{ item.qta }}</span></span>
+                        <span>{{ item.name }} <span class="text-muted">x{{ item.qty }}</span></span>
                         <span class="font-medium">{{ formatPrice(item.subtotale) }}</span>
                     </li>
                 </ul>

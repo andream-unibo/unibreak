@@ -1,24 +1,27 @@
 <?php
 
-class ProductController {
+class ProductController
+{
     private ProductRepository $productRepository;
 
-    public function __construct(mysqli $db) {
+    public function __construct(mysqli $db)
+    {
         $this->productRepository = new ProductRepository($db);
     }
 
-    public function getProducts(): void {
+    public function getProducts(): void
+    {
         try {
             $rows = $this->productRepository->getAvailableProducts();
 
             $products = array_map(function ($row) {
-                $basePrice = (float) $row['prezzo_base'];
+                $basePrice = (float) $row['base_price'];
                 $discount = isset($row['discount_percentage']) ? (float) $row['discount_percentage'] : 0.0;
                 $finalPrice = $discount > 0
                     ? round($basePrice * (1 - $discount / 100), 2)
                     : $basePrice;
 
-                $row['prezzo_base'] = $basePrice;
+                $row['base_price'] = $basePrice;
                 $row['discount_percentage'] = $discount;
                 $row['final_price'] = $finalPrice;
                 return $row;
@@ -30,152 +33,160 @@ class ProductController {
         }
     }
 
-    public function getAll(): void {
+    public function getAll(): void
+    {
         try {
-            $prodotti = $this->productRepository->getAll();
-            ResponseHelper::json($prodotti, 200);
+            $products = $this->productRepository->getAll();
+            ResponseHelper::json($products, 200);
         } catch (Exception $e) {
-            ResponseHelper::error('Errore durante il recupero dei prodotti', 500);
+            ResponseHelper::error('Error while fetching products', 500);
         }
     }
 
-    public function getAllCompleate(): void {
+    public function getAllComplete(): void
+    {
         try {
-            $prodottiCompleti = $this->productRepository->getAllCompleate();
-            ResponseHelper::json($prodottiCompleti, 200);
+            $completeProducts = $this->productRepository->getAllComplete();
+            ResponseHelper::json($completeProducts, 200);
         } catch (Exception $e) {
-            ResponseHelper::error('Errore durante il recupero dei prodotti', 500);
+            ResponseHelper::error('Error while fetching products', 500);
         }
     }
 
-    public function increment(int $idProdotto, int $delta): void {
+    public function increment(int $productId, int $delta): void
+    {
         if ($delta <= 0) {
-            ResponseHelper::error('La quantità deve essere un intero positivo', 400);
+            ResponseHelper::error('Quantity must be a positive integer', 400);
             return;
         }
-        $idGestore = 1; // TODO: rimuovere quando ci sarà l'autenticazione.
-        $aggiornato = $this->productRepository->increment($idProdotto, $delta, $idGestore);
-        if (!$aggiornato) {
-            ResponseHelper::error('Prodotto non trovato', 404);
+        $managerId = (int) ($_SESSION['manager_id'] ?? 1);
+        $updated = $this->productRepository->increment($productId, $delta, $managerId);
+        if (!$updated) {
+            ResponseHelper::error('Product not found', 404);
             return;
         }
         ResponseHelper::json([
-            'messaggio' => 'Quantità aggiornata con successo',
-            'id_prodotto' => $idProdotto,
-            'delta' => $delta
+            'message'    => 'Quantity updated successfully',
+            'product_id' => $productId,
+            'delta'      => $delta,
         ], 200);
     }
 
-    public function getNovita(): void {
-        $prodotti = $this->productRepository->getNovita();
-        ResponseHelper::json($prodotti, 200);
+    public function getNew(): void
+    {
+        $products = $this->productRepository->getNew();
+        ResponseHelper::json($products, 200);
     }
 
-    public function crea(): void {
-        $nome = trim($_POST['nome'] ?? '');
-        $prezzoBase = $_POST['prezzo_base'] ?? null;
-        $quantita = $_POST['quantita_disponibile'] ?? 0;
-        $categorie = $_POST['categorie'] ?? [];
-        if ($nome === '' || $prezzoBase === null || !is_numeric($prezzoBase) || (float) $prezzoBase < 0) {
-            ResponseHelper::error('Campi "nome" e "prezzo_base" validi sono obbligatori', 400);
+    public function create(): void
+    {
+        $name = trim($_POST['name'] ?? '');
+        $basePrice = $_POST['base_price'] ?? null;
+        $quantity = $_POST['available_quantity'] ?? 0;
+        $categories = $_POST['categories'] ?? [];
+
+        if ($name === '' || $basePrice === null || !is_numeric($basePrice) || (float) $basePrice < 0) {
+            ResponseHelper::error('Valid "name" and "base_price" fields are required', 400);
             return;
         }
-        if (!is_numeric($quantita) || (int) $quantita < 0) {
-            ResponseHelper::error('Il campo "quantita_disponibile" deve essere un intero >= 0', 400);
+        if (!is_numeric($quantity) || (int) $quantity < 0) {
+            ResponseHelper::error('"available_quantity" must be an integer >= 0', 400);
             return;
         }
-        if (is_string($categorie)) {
-            $categorie = array_filter(array_map('trim', explode(',', $categorie)), 'strlen');
+        if (is_string($categories)) {
+            $categories = array_filter(array_map('trim', explode(',', $categories)), 'strlen');
         }
-        if (!is_array($categorie) || empty($categorie)) {
-            ResponseHelper::error('Devi specificare almeno una categoria', 400);
+        if (!is_array($categories) || empty($categories)) {
+            ResponseHelper::error('You must specify at least one category', 400);
             return;
         }
-        $percorsoImmagine = null;
-        if (isset($_FILES['immagine']) && $_FILES['immagine']['error'] !== UPLOAD_ERR_NO_FILE) {
-            if ($_FILES['immagine']['error'] !== UPLOAD_ERR_OK) {
-                ResponseHelper::error('Errore durante il caricamento dell\'immagine', 400);
+
+        $imagePath = null;
+        if (isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['image']['error'] !== UPLOAD_ERR_OK) {
+                ResponseHelper::error('Error uploading image', 400);
                 return;
             }
-            $tipiConsentiti = [
+            $allowedTypes = [
                 'image/jpeg' => 'jpg',
                 'image/png'  => 'png',
                 'image/webp' => 'webp',
             ];
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $mimeType = finfo_file($finfo, $_FILES['immagine']['tmp_name']);
+            $mimeType = finfo_file($finfo, $_FILES['image']['tmp_name']);
             finfo_close($finfo);
-            if (!isset($tipiConsentiti[$mimeType])) {
-                ResponseHelper::error('Formato immagine non consentito (usa JPG, PNG o WebP)', 400);
+            if (!isset($allowedTypes[$mimeType])) {
+                ResponseHelper::error('Unsupported image format (use JPG, PNG or WebP)', 400);
                 return;
             }
-            $uploadDir = __DIR__ . '/../uploads/prodotti/';
+            $uploadDir = __DIR__ . '/../uploads/products/';
             if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true)) {
-                ResponseHelper::error('Impossibile creare la cartella di upload', 500);
+                ResponseHelper::error('Failed to create upload directory', 500);
                 return;
             }
-            $nomeFile = uniqid('prod_', true) . '.' . $tipiConsentiti[$mimeType];
-            $destinazione = $uploadDir . $nomeFile;
-            if (!move_uploaded_file($_FILES['immagine']['tmp_name'], $destinazione)) {
-                ResponseHelper::error('Salvataggio dell\'immagine fallito', 500);
+            $fileName = uniqid('prod_', true) . '.' . $allowedTypes[$mimeType];
+            $destination = $uploadDir . $fileName;
+            if (!move_uploaded_file($_FILES['image']['tmp_name'], $destination)) {
+                ResponseHelper::error('Failed to save image', 500);
                 return;
             }
-            $percorsoImmagine = 'uploads/prodotti/' . $nomeFile;
+            $imagePath = 'uploads/products/' . $fileName;
         }
 
         try {
-            $idGestore = 1;
-            $idProdotto = $this->productRepository->creaProdotto([
-                'nome' => $nome,
-                'prezzo_base' => (float) $prezzoBase,
-                'quantita_disponibile' => (int) $quantita,
-                'percorso_immagine' => $percorsoImmagine,
-            ], $categorie, $idGestore);
+            $managerId = (int) ($_SESSION['manager_id'] ?? 1);
+            $productId = $this->productRepository->createProduct([
+                'name'               => $name,
+                'base_price'         => (float) $basePrice,
+                'available_quantity' => (int) $quantity,
+                'image_path'         => $imagePath,
+            ], $categories, $managerId);
 
             ResponseHelper::json([
-                'messaggio' => 'Prodotto creato con successo',
-                'id_prodotto' => $idProdotto,
-                'percorso_immagine' => $percorsoImmagine,
+                'message'    => 'Product created successfully',
+                'product_id' => $productId,
+                'image_path' => $imagePath,
             ], 201);
         } catch (mysqli_sql_exception $e) {
-            // Se il DB rifiuta l'inserimento (es. id_categoria inesistente), rimuoviamo l'immagine appena caricata
-            if ($percorsoImmagine !== null && file_exists(__DIR__ . '/../' . $percorsoImmagine)) {
-                unlink(__DIR__ . '/../' . $percorsoImmagine);
+            if ($imagePath !== null && file_exists(__DIR__ . '/../' . $imagePath)) {
+                unlink(__DIR__ . '/../' . $imagePath);
             }
-            ResponseHelper::error('Errore DB: ' . $e->getMessage(), 400);
+            ResponseHelper::error('DB Error: ' . $e->getMessage(), 400);
         }
     }
 
-    public function getCategory(): void {
-        $categorie = $this->productRepository->getCategory();
-        ResponseHelper::json($categorie, 200);
+    public function getCategory(): void
+    {
+        $categories = $this->productRepository->getCategory();
+        ResponseHelper::json($categories, 200);
     }
 
-    public function creaSconto(): void {
+    public function createDiscount(): void
+    {
         $data = json_decode(file_get_contents('php://input'), true);
 
-        $idProdotto  = isset($data['id_prodotto']) ? (int) $data['id_prodotto'] : 0;
-        $percentuale = $data['percentuale'] ?? null;
-        $dataInizio  = $data['data_inizio'] ?? null;
-        $dataFine    = $data['data_fine'] ?? null;
+        $productId  = isset($data['product_id']) ? (int) $data['product_id'] : 0;
+        $percentage = $data['percentage'] ?? null;
+        $startDate  = $data['start_date'] ?? null;
+        $endDate    = $data['end_date'] ?? null;
 
-        if ($idProdotto <= 0) {
-            ResponseHelper::error('Devi specificare un id_prodotto valido', 400);
+        if ($productId <= 0) {
+            ResponseHelper::error('You must specify a valid product_id', 400);
             return;
         }
 
-        if ($percentuale === null || $percentuale <= 0 || $percentuale > 100 || empty($dataInizio) || empty($dataFine)) {
-            ResponseHelper::error('Dati dello sconto non validi o incompleti', 400);
+        if ($percentage === null || $percentage <= 0 || $percentage > 100 || empty($startDate) || empty($endDate)) {
+            ResponseHelper::error('Invalid or incomplete discount data', 400);
             return;
         }
 
-        if ($dataInizio > $dataFine) {
-            ResponseHelper::error('La data di inizio non può essere successiva alla data di fine', 400);
+        if ($startDate > $endDate) {
+            ResponseHelper::error('Start date cannot be after end date', 400);
             return;
         }
 
-        $idGestore = 1; // TODO: va modificato con quello effettivo una volta loggato.
-        $idSconto = $this->productRepository->creaSconto($idProdotto, $percentuale, $dataInizio, $dataFine, $idGestore);
-        ResponseHelper::json(['id_sconto' => $idSconto], 201);
+        $managerId = (int) ($_SESSION['manager_id'] ?? 1);
+        $discountId = $this->productRepository->createDiscount($productId, $percentage, $startDate, $endDate, $managerId);
+        ResponseHelper::json(['discount_id' => $discountId], 201);
     }
 }

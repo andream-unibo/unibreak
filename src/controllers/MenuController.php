@@ -1,30 +1,33 @@
 <?php
-class MenuController {
+
+class MenuController
+{
     private MenuRepository $menuRepository;
 
-    public function __construct(mysqli $db) {
+    public function __construct(mysqli $db)
+    {
         $this->menuRepository = new MenuRepository($db);
     }
 
-    public function getMenus(): void {
+    public function getMenus(): void
+    {
         try {
             $rows = $this->menuRepository->getCompleteMenus();
 
             $menus = [];
             foreach ($rows as $row) {
-                $menuId = $row['id_menu'];
+                $menuId = $row['menu_id'];
                 if (!isset($menus[$menuId])) {
                     $menus[$menuId] = [
-                        'id_menu' => $menuId,
-                        'menu_name' => $row['menu_name'],
-                        'prezzo_menu' => (float) $row['prezzo_menu'],
-                        'percorso_immagine1' => $row['percorso_immagine1'],
-                        'products' => []
+                        'menu_id'    => $menuId,
+                        'menu_name'  => $row['menu_name'],
+                        'menu_price' => (float) $row['menu_price'],
+                        'products'   => [],
                     ];
                 }
                 $menus[$menuId]['products'][] = [
-                    'id_prodotto' => $row['id_prodotto'],
-                    'product_name' => $row['product_name']
+                    'product_id'   => $row['product_id'],
+                    'product_name' => $row['product_name'],
                 ];
             }
 

@@ -1,4 +1,4 @@
-import { caricaMieTessere } from '../data.js';
+import { loadMyCards } from '../data.js';
 
 export const UserCards = {
     data() {
@@ -18,10 +18,10 @@ export const UserCards = {
         async loadCards() {
             this.error = '';
             try {
-                this.cards = await caricaMieTessere();
+                this.cards = await loadMyCards();
                 for (const card of this.cards) {
-                    if (!this.stampCounts[card.id_tessera_acquistata]) {
-                        this.stampCounts[card.id_tessera_acquistata] = 1;
+                    if (!this.stampCounts[card.purchased_card_id]) {
+                        this.stampCounts[card.purchased_card_id] = 1;
                     }
                 }
             } catch (e) {
@@ -31,10 +31,10 @@ export const UserCards = {
             }
         },
         usedStamps(card) {
-            return Number(card.numero_bollini) - Number(card.bollini_residui);
+            return Number(card.stamp_count) - Number(card.remaining_stamps);
         },
         async openQr(card) {
-            const count = this.stampCounts[card.id_tessera_acquistata] || 1;
+            const count = this.stampCounts[card.purchased_card_id] || 1;
             this.activeQrCard = card;
             this.activeQrCount = count;
             await this.$nextTick();
@@ -43,8 +43,8 @@ export const UserCards = {
             container.innerHTML = '';
             new QRCode(container, {
                 text: JSON.stringify({
-                    id_tessera_acquistata: card.id_tessera_acquistata,
-                    qta: count
+                    purchased_card_id: card.purchased_card_id,
+                    qty: count
                 }),
                 width: 180,
                 height: 180
@@ -65,23 +65,23 @@ export const UserCards = {
             <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <article
                     v-for="card in cards"
-                    :key="card.id_tessera_acquistata"
+                    :key="card.purchased_card_id"
                     class="border border-gray-200 rounded-xl p-4 bg-white shadow-sm flex flex-col justify-between"
                 >
                     <div>
-                        <h4 class="text-lg font-semibold">{{ card.nome }}</h4>
+                        <h4 class="text-lg font-semibold">{{ card.name }}</h4>
                         <p class="text-sm text-gray-600 mb-3">{{ card.descrizione }}</p>
 
                         <div class="relative w-full h-44 bg-gray-100 rounded-lg overflow-hidden">
                             <img
-                                v-if="card.percorso_immagine"
-                                :src="card.percorso_immagine"
-                                :alt="card.nome"
+                                v-if="card.image_path"
+                                :src="card.image_path"
+                                :alt="card.name"
                                 class="w-full h-full object-cover block"
                             />
                             <div class="absolute inset-0 grid grid-cols-5 place-content-center gap-2 p-3 bg-black/25">
                                 <span
-                                    v-for="n in Number(card.numero_bollini)"
+                                    v-for="n in Number(card.stamp_count)"
                                     :key="n"
                                     class="w-7 h-7 rounded-full border-2 border-white inline-flex items-center justify-center font-bold text-xs"
                                     :class="n <= usedStamps(card) ? 'bg-green-600 text-white' : 'bg-white/85 text-gray-800'"
@@ -94,26 +94,26 @@ export const UserCards = {
 
                     <div class="mt-3">
                         <p class="text-sm text-gray-700 mb-2">
-                            Bollini residui: <strong>{{ card.bollini_residui }} / {{ card.numero_bollini }}</strong>
+                            Bollini residui: <strong>{{ card.remaining_stamps }} / {{ card.stamp_count }}</strong>
                         </p>
                         <div class="flex gap-2">
                             <select
-                                v-if="Number(card.bollini_residui) > 0"
-                                v-model.number="stampCounts[card.id_tessera_acquistata]"
+                                v-if="Number(card.remaining_stamps) > 0"
+                                v-model.number="stampCounts[card.purchased_card_id]"
                                 class="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white"
                                 aria-label="Quantità bollini da usare"
                             >
-                                <option v-for="n in Number(card.bollini_residui)" :key="n" :value="n">
+                                <option v-for="n in Number(card.remaining_stamps)" :key="n" :value="n">
                                     {{ n }}
                                 </option>
                             </select>
                             <button
                                 type="button"
-                                :disabled="Number(card.bollini_residui) <= 0"
+                                :disabled="Number(card.remaining_stamps) <= 0"
                                 @click="openQr(card)"
                                 class="flex-1 py-2 px-4 rounded-lg font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
                             >
-                                {{ Number(card.bollini_residui) > 0 ? 'Usa bollini' : 'Tessera esaurita' }}
+                                {{ Number(card.remaining_stamps) > 0 ? 'Usa bollini' : 'Tessera esaurita' }}
                             </button>
                         </div>
                     </div>
@@ -126,7 +126,7 @@ export const UserCards = {
             >
                 <div class="bg-white p-6 rounded-xl text-center w-full max-w-xs shadow-lg">
                     <h4 class="text-lg font-semibold">Mostra il QR al gestore</h4>
-                    <p class="text-sm text-gray-600 mt-1">{{ activeQrCard.nome }} (x{{ activeQrCount }})</p>
+                    <p class="text-sm text-gray-600 mt-1">{{ activeQrCard.name }} (x{{ activeQrCount }})</p>
                     <div ref="qrBox" class="inline-block my-4"></div>
                     <div class="flex gap-2 justify-center">
                         <button

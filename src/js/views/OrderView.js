@@ -116,12 +116,12 @@ export default {
                 return;
             }
 
-            if (!this.auth.utente && !this.pickupName.trim()) {
+            if (!this.auth.user && !this.pickupName.trim()) {
                 this.error = 'Inserisci un nome per il ritiro.';
                 return;
             }
 
-            if (!this.auth.utente && this.metodoPagamento === 'carta') {
+            if (!this.auth.user && this.metodoPagamento === 'carta') {
                 this.showCardStep = true;
                 return;
             }
@@ -140,25 +140,25 @@ export default {
             const total = Number(this.cart.getTotalPrice().toFixed(2));
 
             const receiptItems = [
-                ...this.cart.products.map(p => ({ nome: p.nome, qta: p.qta, subtotale: p.price * p.qta })),
-                ...this.cart.menus.map(m => ({ nome: m.nome, qta: m.qta, subtotale: m.price * m.qta }))
+                ...this.cart.products.map(p => ({ name: p.name, qty: p.qty, subtotale: p.price * p.qty })),
+                ...this.cart.menus.map(m => ({ name: m.name, qty: m.qty, subtotale: m.price * m.qty }))
             ];
 
             const payload = {
-                nome_ritiro: this.auth.utente?.nome || this.pickupName.trim() || cardHolder || 'Ospite',
-                ora_ritiro: oraRitiro,
-                da_asporto: isAsporto,
-                num_tavolo: this.ritiro === 'tavolo' ? Number(this.numTavolo) : null,
-                metodo_pagamento: this.metodoPagamento,
-                prezzo_totale: total,
-                id_utente: this.auth.utente?.id_utente ?? null,
+                pickup_name: this.auth.user?.first_name || this.pickupName.trim() || cardHolder || 'Ospite',
+                pickup_time: oraRitiro,
+                takeaway: isAsporto,
+                table_number: this.ritiro === 'tavolo' ? Number(this.numTavolo) : null,
+                payment_method: this.metodoPagamento,
+                total_price: total,
+                user_id: this.auth.user?.user_id ?? null,
                 products: this.cart.products.map(p => ({
-                    id_prodotto: p.id_prodotto,
-                    qta: p.qta
+                    product_id: p.product_id,
+                    qty: p.qty
                 })),
                 menus: this.cart.menus.map(m => ({
-                    id_menu: m.id_menu,
-                    qta: m.qta
+                    menu_id: m.menu_id,
+                    qty: m.qty
                 }))
             };
 
@@ -176,7 +176,7 @@ export default {
                 }
 
                 this.confirmedOrder = {
-                    id: data.id_ordine,
+                    id: data.order_id,
                     total,
                     items: receiptItems,
                     ritiro: this.ritiro,
@@ -185,7 +185,7 @@ export default {
                     metodoPagamento: this.metodoPagamento,
                     ora: oraRitiro
                 };
-                if (!this.auth.utente) {
+                if (!this.auth.user) {
                     sessionStorage.setItem('lastGuestOrder', JSON.stringify(this.confirmedOrder));
                 }
                 this.showCardStep = false;
@@ -204,7 +204,7 @@ export default {
             <OrderReceipt
                 v-if="confirmedOrder"
                 :order="confirmedOrder"
-                :is-logged-in="Boolean(auth.utente)"
+                :is-logged-in="Boolean(auth.user)"
             />
 
             <!-- Stato 2: CARRELLO VUOTO -->
@@ -240,13 +240,13 @@ export default {
                     <h2 class="text-sm font-bold text-ink mb-3">Il tuo ordine</h2>
 
                     <ul class="space-y-2 text-sm text-muted">
-                        <li v-for="p in cart.products" :key="'p-' + p.id_prodotto" class="flex justify-between">
-                            <span>{{ p.qta }} × {{ p.nome }}</span>
-                            <span class="font-semibold text-ink">{{ formatPrice(p.price * p.qta) }}</span>
+                        <li v-for="p in cart.products" :key="'p-' + p.product_id" class="flex justify-between">
+                            <span>{{ p.qty }} × {{ p.name }}</span>
+                            <span class="font-semibold text-ink">{{ formatPrice(p.price * p.qty) }}</span>
                         </li>
-                        <li v-for="m in cart.menus" :key="'m-' + m.id_menu" class="flex justify-between">
-                            <span>{{ m.qta }} × {{ m.nome }}</span>
-                            <span class="font-semibold text-ink">{{ formatPrice(m.price * m.qta) }}</span>
+                        <li v-for="m in cart.menus" :key="'m-' + m.menu_id" class="flex justify-between">
+                            <span>{{ m.qty }} × {{ m.name }}</span>
+                            <span class="font-semibold text-ink">{{ formatPrice(m.price * m.qty) }}</span>
                         </li>
                     </ul>
 
@@ -385,7 +385,7 @@ export default {
                 </fieldset>
 
                 <!-- Nome per il ritiro (solo per utenti non registrati) -->
-                <div v-if="!auth.utente">
+                <div v-if="!auth.user">
                     <label for="nome-ritiro" class="block text-xs font-semibold text-ink mb-1">
                         Nome per il ritiro
                     </label>
@@ -442,10 +442,10 @@ export default {
                     >
                         <span v-if="submitting">Invio in corso...</span>
                         <span v-else>
-                            Paga {{ formatPrice(cart.getTotalPrice()) }}{{ auth.utente ? '' : ' senza account' }}
+                            Paga {{ formatPrice(cart.getTotalPrice()) }}{{ auth.user ? '' : ' senza account' }}
                         </span>
                     </button>
-                    <p v-if="!auth.utente" class="text-xs text-muted text-center">
+                    <p v-if="!auth.user" class="text-xs text-muted text-center">
                         Vuoi salvare l'ordine sul tuo account?
                         <a href="#/login" @click.prevent="savePendingOrderAndGo('/login')" class="text-primary font-semibold hover:underline">Accedi</a>
                         o

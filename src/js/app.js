@@ -1,11 +1,11 @@
 import { router } from './router.js';
-import { auth, ripristinaSessione, logout } from './auth.js';
+import { auth, restoreSession, logout } from './auth.js';
 
-try { await ripristinaSessione(); } catch (e) { console.error(e); }
+try { await restoreSession(); } catch (e) { console.error(e); }
 
 const app = Vue.createApp({
     data() {
-        return { auth, errore: '', menuOpen: false };
+        return { auth, error: '', menuOpen: false };
     },
     methods: {
         clearRedirect() {
@@ -16,7 +16,7 @@ const app = Vue.createApp({
                 await logout();
                 await this.$router.push('/');
             } catch (e) {
-                this.errore = e.message;
+                this.error = e.message;
             }
         }
     }

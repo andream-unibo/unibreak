@@ -1,25 +1,25 @@
-import { richiestaAPI, jsonOptions } from './data.js';
+import { apiRequest, jsonOptions } from './data.js';
 
-export const auth = Vue.reactive({ utente: null });
+export const auth = Vue.reactive({ user: null });
 
-export async function ripristinaSessione() {
+export async function restoreSession() {
     try {
-        auth.utente = await richiestaAPI('me');
+        auth.user = await apiRequest('me');
     } catch {
-        auth.utente = null;
+        auth.user = null;
     }
 }
 
-export async function login(email_universitaria, password) {
-    const res = await richiestaAPI('login', jsonOptions('POST', { email_universitaria, password }));
-    auth.utente = res.user;
+export async function login(university_email, password) {
+    const res = await apiRequest('login', jsonOptions('POST', { university_email, password }));
+    auth.user = res.user;
 }
 
-export async function register(datiUtente) {
-    return await richiestaAPI('utenti', jsonOptions('POST', datiUtente));
+export async function register(userData) {
+    return await apiRequest('users', jsonOptions('POST', userData));
 }
 
 export async function logout() {
-    await richiestaAPI('logout', { method: 'POST' });
-    auth.utente = null;
+    await apiRequest('logout', { method: 'POST' });
+    auth.user = null;
 }

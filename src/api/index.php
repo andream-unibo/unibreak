@@ -24,8 +24,6 @@ require_once __DIR__ . '/../controllers/EventController.php';
 require_once __DIR__ . '/../repositories/EventRepository.php';
 require_once __DIR__ . '/../controllers/CardController.php';
 require_once __DIR__ . '/../repositories/CardRepository.php';
-require_once __DIR__ . '/../repositories/OrdineRepository.php';
-require_once __DIR__ . '/../controllers/OrdineController.php';
 
 try {
     require_once __DIR__ . '/../config/database.php';
@@ -53,7 +51,6 @@ try {
     $authController     = new AuthController(new UserRepository($db));
     $eventController    = new EventController(new EventRepository($db));
     $cardController     = new CardController(new CardRepository($db));
-    $ordineController   = new OrdineController(new OrdineRepository($db));
 
     $router = new Router();
 
@@ -62,10 +59,10 @@ try {
     $router->get('menus', fn() => $menuController->getMenus());
 
     $router->get('orders', function () use ($orderController) {
-        // Usa l'id in sessione se presente, altrimenti ?user_id=... per i test
-        $userId = $_SESSION['id_utente'] ?? (int) ($_GET['user_id'] ?? 0);
+        // Use session user_id if present, otherwise ?user_id=... for testing
+        $userId = $_SESSION['user_id'] ?? (int) ($_GET['user_id'] ?? 0);
         if ($userId < 1) {
-            ResponseHelper::error('ID utente non valido o mancante', 400);
+            ResponseHelper::error('Invalid or missing user ID', 400);
             return;
         }
         $orderController->getUserOrders($userId);
@@ -73,36 +70,36 @@ try {
     $router->post('orders', fn() => $orderController->createOrder());
 
     $router->post('login', fn() => $authController->login());
+    $router->post('admin/login', fn() => $authController->adminLogin());
     $router->post('logout', fn() => $authController->logout());
     $router->get('me', fn() => $authController->me());
 
-    $router->get('utenti', fn() => $userController->getUsers());
-    $router->post('utenti', fn() => $userController->createUser());
-    $router->get('utenti/(\d+)', fn(int $id) => $userController->getUser($id));
+    $router->get('users', fn() => $userController->getUsers());
+    $router->post('users', fn() => $userController->createUser());
+    $router->get('users/(\d+)', fn(int $id) => $userController->getUser($id));
 
-    $router->post('eventi', fn() => $eventController->createEvent());
-    $router->get('eventi', fn() => $eventController->getMyEvents());
+    $router->post('events', fn() => $eventController->createEvent());
+    $router->get('events', fn() => $eventController->getMyEvents());
 
-    $router->get('tessere', fn() => $cardController->getCards());
-    $router->get('tessere/possedute', fn() => $cardController->getMyCards());
-    $router->post('tessere/(\d+)/acquista', fn(int $id) => $cardController->purchaseCard($id));
-    $router->post('tessere/(\d+)/usa', fn(int $id) => $cardController->useStamp($id));
+    $router->get('cards', fn() => $cardController->getCards());
+    $router->get('cards/owned', fn() => $cardController->getMyCards());
+    $router->post('cards/(\d+)/purchase', fn(int $id) => $cardController->purchaseCard($id));
+    $router->post('cards/(\d+)/use', fn(int $id) => $cardController->useStamp($id));
 
-    $router->post('prodotti', fn() => $productController->crea());
-    $router->get('prodotti', fn() => $productController->getAll());
-    $router->get('prodottiCompleti', fn() => $productController->getAllCompleate());
-    $router->get('prodotti/novita', fn() => $productController->getNovita());
-    $router->get('categorie', fn() => $productController->getCategory());
-    $router->post('prodotti/sconti', fn() => $productController->creaSconto());
+    $router->post('products', fn() => $productController->create());
+    $router->get('products/all', fn() => $productController->getAll());
+    $router->get('products/complete', fn() => $productController->getAllComplete());
+    $router->get('products/new', fn() => $productController->getNew());
+    $router->post('products/discounts', fn() => $productController->createDiscount());
     $router->patch(
-        'prodotti/(\d+)/quantita/(\d+)',
+        'products/(\d+)/quantity/(\d+)',
         fn(int $id, int $delta) => $productController->increment($id, $delta)
     );
 
-    $router->get('ordini/in-preparazione', fn() => $ordineController->getInPreparazione());
-    $router->get('ordini/da-consegnare', fn() => $ordineController->getDaConsegnare());
-    $router->patch('ordini/(\d+)/pronto', fn(int $id) => $ordineController->segnaDaConsegnare($id));
-    $router->patch('ordini/(\d+)/consegnato', fn(int $id) => $ordineController->segnaConsegnato($id));
+    $router->get('orders/preparing', fn() => $orderController->getPreparing());
+    $router->get('orders/ready', fn() => $orderController->getReady());
+    $router->patch('orders/(\d+)/ready', fn(int $id) => $orderController->markAsReady($id));
+    $router->patch('orders/(\d+)/delivered', fn(int $id) => $orderController->markAsDelivered($id));
 
     $router->dispatch($method, $resource);
 } catch (mysqli_sql_exception $e) {

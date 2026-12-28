@@ -7,12 +7,12 @@ export const Profile = {
         return { auth };
     },
     template: /*html*/ `
-        <section v-if="auth.utente">
+        <section v-if="auth.user">
             <h2>Profilo</h2>
-            <p><strong>Nome:</strong> {{ auth.utente.nome }} {{ auth.utente.cognome }}</p>
-            <p><strong>Email:</strong> {{ auth.utente.email_universitaria }}</p>
-            <p><strong>Ruolo:</strong> {{ auth.utente.ruolo }}</p>
-            <p><strong>Saldo conto:</strong> € {{ Number(auth.utente.saldo_conto).toFixed(2) }}</p>
+            <p><strong>Nome:</strong> {{ auth.user.first_name }} {{ auth.user.last_name }}</p>
+            <p><strong>Email:</strong> {{ auth.user.university_email }}</p>
+            <p><strong>Ruolo:</strong> {{ auth.user.role }}</p>
+            <p><strong>Saldo conto:</strong> € {{ Number(auth.user.account_balance).toFixed(2) }}</p>
 
             <hr />
             <user-cards></user-cards>
