@@ -163,7 +163,7 @@ export default {
         }
     },
 
-    template: `
+    template:  /*html*/ `
         <section>
             <!-- Stato 1: CONFERMA E SCONTRINO -->
             <OrderReceipt

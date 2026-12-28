@@ -59,7 +59,7 @@ export default {
         }
 
         try {
-            const res = await fetch(`/api/orders/user/${userId}`);
+            const res = await fetch(`/api/orders?user_id=${userId}`);
             const data = await res.json();
 
             if (!res.ok) {
@@ -74,7 +74,7 @@ export default {
         }
     },
 
-    template: `
+    template:  /*html*/ `
         <section class="space-y-6">
             <header>
                 <h1 class="text-2xl font-bold text-[#1c1921]">Ordini</h1>

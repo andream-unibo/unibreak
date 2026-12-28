@@ -88,7 +88,7 @@ export default {
         }
     },
 
-    template: `
+    template:  /*html*/ `
         <section>
             <header class="mb-4">
                 <h1 class="text-2xl font-bold text-[#1c1921]">Menù</h1>

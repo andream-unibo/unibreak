@@ -15,13 +15,10 @@ const { createRouter, createWebHashHistory } = VueRouter;
 export const router = createRouter({
     history: createWebHashHistory(),
     routes: [
-        { path: "/menu", component: MenuView },
+        { path: "/", component: MenuView },
         { path: "/orders", component: OrderView },
         { path: "/my-orders", component: OrdersHistoryView },
-        { path: "/:pathMatch(.*)*", redirect: "/" },
         { path: '/prodotti', component: Prodotti },
-        { path: '/', component: Home },
-        { path: '/menu', component: Menu },
         { path: '/profilo', component: Profile, meta: { requiresAuth: true } },
         { path: '/login', component: Login },
         { path: '/register', component: Register },
