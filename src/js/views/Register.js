@@ -19,8 +19,8 @@ export const Register = {
             this.submitting = true;
             try {
                 await register({
-                    nome: this.nome,
-                    cognome: this.cognome,
+                    first_name: this.nome,
+                    last_name: this.cognome,
                     university_email: this.university_email,
                     password: this.password,
                     role: this.role

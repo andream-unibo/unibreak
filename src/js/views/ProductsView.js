@@ -65,7 +65,7 @@ export const ProductsView = {
             try {
                 await createDiscount({
                     product_id: prodotto.id,
-                    percentuale: this.nuovoSconto.percentuale,
+                    percentage: this.nuovoSconto.percentuale,
                     start_date: this.nuovoSconto.data_inizio,
                     end_date: this.nuovoSconto.data_fine
                 });
@@ -146,7 +146,7 @@ export const ProductsView = {
             this.nuovoProdotto.immagine = event.target.files[0] || null;
         }
     },
-    template: `
+    template: /* html */ `
         <section>
             <h2>Lista Prodotti</h2>
 
