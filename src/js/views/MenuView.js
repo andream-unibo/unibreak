@@ -91,8 +91,8 @@ export default {
     template:  /*html*/ `
         <section>
             <header class="mb-4">
-                <h1 class="text-2xl font-bold text-[#1c1921]">Menù</h1>
-                <p class="text-sm text-[#6e6878]">Scegli cosa ordinare. Non serve un account.</p>
+                <h1 class="text-2xl font-bold text-ink">Menù</h1>
+                <p class="text-sm text-muted">Scegli cosa ordinare. Non serve un account.</p>
             </header>
 
             <!-- Barra di ricerca -->
@@ -103,7 +103,7 @@ export default {
                     v-model="searchQuery"
                     type="search"
                     placeholder="Cerca caffè, panini..."
-                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] bg-[#f8f7fa] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
                 />
             </div>
 
@@ -116,8 +116,8 @@ export default {
                     :class="[
                         'px-4 py-1.5 rounded-full text-sm border transition',
                         selectedTab === 'all'
-                            ? 'bg-[#5b3e7a] text-white border-[#5b3e7a] font-semibold'
-                            : 'bg-white text-[#1c1921] border-[#e5e0ec] hover:bg-[#f2ecf8]'
+                            ? 'bg-primary text-white border-primary font-semibold'
+                            : 'bg-white text-ink border-border hover:bg-[#f2ecf8]'
                     ]"
                 >
                     Tutti
@@ -132,8 +132,8 @@ export default {
                     :class="[
                         'px-4 py-1.5 rounded-full text-sm border transition',
                         selectedTab === cat.id_categoria
-                            ? 'bg-[#5b3e7a] text-white border-[#5b3e7a] font-semibold'
-                            : 'bg-white text-[#1c1921] border-[#e5e0ec] hover:bg-[#f2ecf8]'
+                            ? 'bg-primary text-white border-primary font-semibold'
+                            : 'bg-white text-ink border-border hover:bg-[#f2ecf8]'
                     ]"
                 >
                     {{ cat.nome }}
@@ -146,31 +146,31 @@ export default {
                     :class="[
                         'px-4 py-1.5 rounded-full text-sm border transition',
                         selectedTab === 'menus'
-                            ? 'bg-[#5b3e7a] text-white border-[#5b3e7a] font-semibold'
-                            : 'bg-white text-[#1c1921] border-[#e5e0ec] hover:bg-[#f2ecf8]'
+                            ? 'bg-primary text-white border-primary font-semibold'
+                            : 'bg-white text-ink border-border hover:bg-[#f2ecf8]'
                     ]"
                 >
                     Menù
                 </button>
             </nav>
 
-            <p v-if="loading" class="text-sm text-[#6e6878] py-3">Caricamento in corso...</p>
-            <p v-else-if="error" role="alert" class="text-sm font-semibold text-[#b84a39] py-3">{{ error }}</p>
+            <p v-if="loading" class="text-sm text-muted py-3">Caricamento in corso...</p>
+            <p v-else-if="error" role="alert" class="text-sm font-semibold text-danger py-3">{{ error }}</p>
 
             <!-- Griglia MENÙ (Combo) -->
             <div v-else-if="selectedTab === 'menus'" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                <p v-if="filteredMenus.length === 0" class="col-span-full text-sm text-[#6e6878]">
+                <p v-if="filteredMenus.length === 0" class="col-span-full text-sm text-muted">
                     Nessun menù trovato.
                 </p>
 
                 <article
                     v-for="menu in filteredMenus"
                     :key="menu.id_menu"
-                    class="bg-white border border-[#e5e0ec] rounded-2xl p-3.5 shadow-sm flex flex-col justify-between"
+                    class="bg-white border border-border rounded-2xl p-3.5 shadow-sm flex flex-col justify-between"
                 >
                     <div>
                         <div class="relative aspect-[4/3] w-full rounded-xl bg-gray-200 overflow-hidden flex items-center justify-center mb-3">
-                            <span class="absolute top-2 left-2 z-10 text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#5b3e7a] text-white">
+                            <span class="absolute top-2 left-2 z-10 text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-primary text-white">
                                 Combo
                             </span>
                             <img
@@ -183,11 +183,11 @@ export default {
                             <span v-else class="text-xs font-medium text-gray-400">Immagine</span>
                         </div>
 
-                        <h2 class="font-bold text-sm text-[#1c1921]">{{ menu.menu_name }}</h2>
-                        <p class="text-xs text-[#6e6878] mt-0.5">
+                        <h2 class="font-bold text-sm text-ink">{{ menu.menu_name }}</h2>
+                        <p class="text-xs text-muted mt-0.5">
                             {{ menu.products.map(p => p.product_name).join(' + ') }}
                         </p>
-                        <p class="text-sm font-bold text-[#5b3e7a] mt-1.5">{{ formatPrice(menu.prezzo_menu) }}</p>
+                        <p class="text-sm font-bold text-primary mt-1.5">{{ formatPrice(menu.prezzo_menu) }}</p>
                     </div>
 
                     <QuantitySelector
@@ -201,7 +201,7 @@ export default {
 
             <!-- Griglia PRODOTTI -->
             <div v-else class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
-                <p v-if="filteredProducts.length === 0" class="col-span-full text-sm text-[#6e6878]">
+                <p v-if="filteredProducts.length === 0" class="col-span-full text-sm text-muted">
                     Nessun prodotto trovato.
                 </p>
 
@@ -216,15 +216,15 @@ export default {
             </div>
 
             <!-- Riepilogo e bottone Vai al riepilogo -->
-            <div v-if="cart.getTotalItems() > 0" class="sticky bottom-3 bg-white/95 backdrop-blur border border-[#e5e0ec] rounded-xl p-3.5 shadow-md flex flex-col gap-2.5">
-                <p class="text-sm font-bold text-[#1c1921]">
+            <div v-if="cart.getTotalItems() > 0" class="sticky bottom-3 bg-white/95 backdrop-blur border border-border rounded-xl p-3.5 shadow-md flex flex-col gap-2.5">
+                <p class="text-sm font-bold text-ink">
                     {{ cart.getTotalItems() }}
                     {{ cart.getTotalItems() === 1 ? 'prodotto' : 'prodotti' }}
                     · {{ formatPrice(cart.getTotalPrice()) }}
                 </p>
                 <router-link
                     to="/orders"
-                    class="block w-full text-center bg-[#5b3e7a] hover:bg-[#462d61] text-white text-sm font-semibold py-3 rounded-xl transition"
+                    class="block w-full text-center bg-primary hover:bg-[#462d61] text-white text-sm font-semibold py-3 rounded-xl transition"
                 >
                     Vai al riepilogo
                 </router-link>

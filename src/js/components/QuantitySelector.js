@@ -7,7 +7,7 @@ export default {
     emits: ['add', 'remove'],
 
     template: `
-        <div class="flex items-center justify-between mt-3 bg-[#5b3e7a] text-white rounded-xl p-1">
+        <div class="flex items-center justify-between mt-3 bg-primary text-white rounded-xl p-1">
             <button
                 type="button"
                 :disabled="qty === 0"

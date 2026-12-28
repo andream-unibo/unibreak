@@ -22,14 +22,14 @@ export default {
     },
 
     template: `
-        <article class="bg-white border border-[#e5e0ec] rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
+        <article class="bg-white border border-border rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
             <div>
                 <div class="relative aspect-[4/3] w-full rounded-xl bg-gray-200 overflow-hidden flex items-center justify-center mb-3">
                     <div class="absolute top-2 left-2 flex gap-1 z-10">
                         <span v-if="Number(product.is_novita) === 1" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#2e7d5b] text-white">
                             Novità
                         </span>
-                        <span v-if="product.discount_percentage > 0" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#b84a39] text-white">
+                        <span v-if="product.discount_percentage > 0" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-danger text-white">
                             Sconto -{{ product.discount_percentage }}%
                         </span>
                     </div>
@@ -44,12 +44,12 @@ export default {
                     <span v-else class="text-xs font-medium text-gray-400">Immagine</span>
                 </div>
 
-                <h2 class="font-bold text-sm text-[#1c1921] leading-snug">
+                <h2 class="font-bold text-sm text-ink leading-snug">
                     {{ product.nome }}
                 </h2>
 
                 <div class="flex items-baseline gap-1.5 mt-1">
-                    <span class="text-sm font-bold text-[#5b3e7a]">
+                    <span class="text-sm font-bold text-primary">
                         {{ formatPrice(product.final_price) }}
                     </span>
                     <span v-if="product.discount_percentage > 0" class="text-xs text-[#9b95a6] line-through">

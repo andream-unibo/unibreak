@@ -6,8 +6,8 @@ export default {
     computed: {
         badgeClass() {
             if (this.stato === 'pronto') return 'bg-[#e6f4ee] text-[#2e7d5b]';
-            if (this.stato === 'completato') return 'bg-gray-100 text-[#6e6878]';
-            return 'bg-[#f2ecf8] text-[#5b3e7a]';
+            if (this.stato === 'completato') return 'bg-gray-100 text-muted';
+            return 'bg-[#f2ecf8] text-primary';
         },
 
         badgeLabel() {

@@ -173,11 +173,11 @@ export default {
             />
 
             <!-- Stato 2: CARRELLO VUOTO -->
-            <div v-else-if="isEmpty" class="border border-[#e5e0ec] rounded-2xl p-6 text-center space-y-3">
-                <p class="text-sm text-[#6e6878]">Non hai ancora aggiunto nulla al carrello.</p>
+            <div v-else-if="isEmpty" class="border border-border rounded-2xl p-6 text-center space-y-3">
+                <p class="text-sm text-muted">Non hai ancora aggiunto nulla al carrello.</p>
                 <router-link
                     to="/menu"
-                    class="inline-block bg-[#5b3e7a] hover:bg-[#462d61] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
+                    class="inline-block bg-primary hover:bg-[#462d61] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
                 >
                     Torna al menù
                 </router-link>
@@ -196,26 +196,26 @@ export default {
             <!-- Stato 4: RIEPILOGO ORDINE -->
             <form v-else @submit.prevent="handleSummarySubmit" class="space-y-5">
                 <header>
-                    <h1 class="text-2xl font-bold text-[#1c1921]">Riepilogo ordine</h1>
-                    <p class="text-sm text-[#6e6878]">Controlla cosa hai scelto prima di pagare.</p>
+                    <h1 class="text-2xl font-bold text-ink">Riepilogo ordine</h1>
+                    <p class="text-sm text-muted">Controlla cosa hai scelto prima di pagare.</p>
                 </header>
 
                 <!-- Box Il tuo ordine -->
-                <div class="border border-[#e5e0ec] rounded-2xl p-4 bg-white">
-                    <h2 class="text-sm font-bold text-[#1c1921] mb-3">Il tuo ordine</h2>
+                <div class="border border-border rounded-2xl p-4 bg-white">
+                    <h2 class="text-sm font-bold text-ink mb-3">Il tuo ordine</h2>
 
-                    <ul class="space-y-2 text-sm text-[#6e6878]">
+                    <ul class="space-y-2 text-sm text-muted">
                         <li v-for="p in cart.products" :key="'p-' + p.id_prodotto" class="flex justify-between">
                             <span>{{ p.qta }} × {{ p.nome }}</span>
-                            <span class="font-semibold text-[#1c1921]">{{ formatPrice(p.price * p.qta) }}</span>
+                            <span class="font-semibold text-ink">{{ formatPrice(p.price * p.qta) }}</span>
                         </li>
                         <li v-for="m in cart.menus" :key="'m-' + m.id_menu" class="flex justify-between">
                             <span>{{ m.qta }} × {{ m.nome }}</span>
-                            <span class="font-semibold text-[#1c1921]">{{ formatPrice(m.price * m.qta) }}</span>
+                            <span class="font-semibold text-ink">{{ formatPrice(m.price * m.qta) }}</span>
                         </li>
                     </ul>
 
-                    <div class="flex justify-between items-center mt-3 pt-3 border-t border-[#e5e0ec] text-sm font-bold text-[#1c1921]">
+                    <div class="flex justify-between items-center mt-3 pt-3 border-t border-border text-sm font-bold text-ink">
                         <span>Totale da pagare</span>
                         <span>{{ formatPrice(cart.getTotalPrice()) }}</span>
                     </div>
@@ -223,7 +223,7 @@ export default {
 
                 <!-- Modalità di ritiro -->
                 <fieldset class="space-y-2">
-                    <legend class="text-xs font-semibold text-[#1c1921]">Modalità di ritiro</legend>
+                    <legend class="text-xs font-semibold text-ink">Modalità di ritiro</legend>
                     <div class="grid grid-cols-2 gap-2.5">
                         <button
                             type="button"
@@ -232,8 +232,8 @@ export default {
                             :class="[
                                 'py-2.5 px-3.5 rounded-xl text-sm text-left border transition',
                                 ritiro === 'tavolo'
-                                    ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
-                                    : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                    ? 'bg-[#f2ecf8] text-primary border-primary font-semibold'
+                                    : 'bg-white text-muted border-border hover:bg-surface'
                             ]"
                         >
                             Al tavolo
@@ -245,8 +245,8 @@ export default {
                             :class="[
                                 'py-2.5 px-3.5 rounded-xl text-sm text-left border transition',
                                 ritiro === 'bancone'
-                                    ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
-                                    : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                    ? 'bg-[#f2ecf8] text-primary border-primary font-semibold'
+                                    : 'bg-white text-muted border-border hover:bg-surface'
                             ]"
                         >
                             Al bancone
@@ -254,7 +254,7 @@ export default {
                     </div>
 
                     <div v-if="ritiro === 'tavolo'" class="pt-1 space-y-1">
-                        <label for="num-tavolo" class="block text-xs font-semibold text-[#6e6878]">
+                        <label for="num-tavolo" class="block text-xs font-semibold text-muted">
                             Numero del tavolo
                         </label>
                         <input
@@ -263,12 +263,12 @@ export default {
                             type="number"
                             min="1"
                             placeholder="Es. 5"
-                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
 
                     <div v-else class="pt-1 space-y-1.5">
-                        <span class="block text-xs font-semibold text-[#6e6878]">Consumazione</span>
+                        <span class="block text-xs font-semibold text-muted">Consumazione</span>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 type="button"
@@ -277,8 +277,8 @@ export default {
                                 :class="[
                                     'py-1.5 px-3.5 rounded-lg text-sm border transition',
                                     consumazione === 'asporto'
-                                        ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
-                                        : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                        ? 'bg-[#f2ecf8] text-primary border-primary font-semibold'
+                                        : 'bg-white text-muted border-border hover:bg-surface'
                                 ]"
                             >
                                 Da portare via
@@ -290,8 +290,8 @@ export default {
                                 :class="[
                                     'py-1.5 px-3.5 rounded-lg text-sm border transition',
                                     consumazione === 'qui'
-                                        ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
-                                        : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                        ? 'bg-[#f2ecf8] text-primary border-primary font-semibold'
+                                        : 'bg-white text-muted border-border hover:bg-surface'
                                 ]"
                             >
                                 Da mangiare qui
@@ -302,7 +302,7 @@ export default {
 
                 <!-- Quando (solo per ritiro al bancone) -->
                 <fieldset v-if="ritiro === 'bancone'" class="space-y-2">
-                    <legend class="text-xs font-semibold text-[#1c1921]">Quando</legend>
+                    <legend class="text-xs font-semibold text-ink">Quando</legend>
                     <div class="flex flex-wrap gap-2">
                         <button
                             type="button"
@@ -311,8 +311,8 @@ export default {
                             :class="[
                                 'py-1.5 px-3.5 rounded-lg text-sm border transition',
                                 quando === 'subito'
-                                    ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
-                                    : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                    ? 'bg-[#f2ecf8] text-primary border-primary font-semibold'
+                                    : 'bg-white text-muted border-border hover:bg-surface'
                             ]"
                         >
                             Il prima possibile
@@ -324,8 +324,8 @@ export default {
                             :class="[
                                 'py-1.5 px-3.5 rounded-lg text-sm border transition',
                                 quando === 'programma'
-                                    ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
-                                    : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                    ? 'bg-[#f2ecf8] text-primary border-primary font-semibold'
+                                    : 'bg-white text-muted border-border hover:bg-surface'
                             ]"
                         >
                             Programma
@@ -333,13 +333,13 @@ export default {
                     </div>
 
                     <div v-if="quando === 'programma'" class="pt-1">
-                        <label for="ora-ritiro" class="block text-xs font-semibold text-[#6e6878] mb-1">
+                        <label for="ora-ritiro" class="block text-xs font-semibold text-muted mb-1">
                             Scegli uno slot (ogni 15 min)
                         </label>
                         <select
                             id="ora-ritiro"
                             v-model="oraProgrammata"
-                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] bg-white focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary"
                         >
                             <option value="" disabled>Seleziona un orario...</option>
                             <option v-for="slot in availableSlots" :key="slot" :value="slot">
@@ -351,7 +351,7 @@ export default {
 
                 <!-- Nome per il ritiro (solo per utenti non registrati) -->
                 <div v-if="!auth.utente">
-                    <label for="nome-ritiro" class="block text-xs font-semibold text-[#1c1921] mb-1">
+                    <label for="nome-ritiro" class="block text-xs font-semibold text-ink mb-1">
                         Nome per il ritiro
                     </label>
                     <input
@@ -359,13 +359,13 @@ export default {
                         v-model="pickupName"
                         type="text"
                         placeholder="Es. Mario"
-                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                 </div>
 
                 <!-- Metodo di pagamento -->
                 <fieldset class="space-y-2">
-                    <legend class="text-xs font-semibold text-[#1c1921]">Metodo di pagamento</legend>
+                    <legend class="text-xs font-semibold text-ink">Metodo di pagamento</legend>
                     <div class="flex flex-wrap gap-2">
                         <button
                             type="button"
@@ -374,8 +374,8 @@ export default {
                             :class="[
                                 'py-1.5 px-3.5 rounded-lg text-sm border transition',
                                 metodoPagamento === 'carta'
-                                    ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
-                                    : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                    ? 'bg-[#f2ecf8] text-primary border-primary font-semibold'
+                                    : 'bg-white text-muted border-border hover:bg-surface'
                             ]"
                         >
                             Carta
@@ -387,8 +387,8 @@ export default {
                             :class="[
                                 'py-1.5 px-3.5 rounded-lg text-sm border transition',
                                 metodoPagamento === 'bancone'
-                                    ? 'bg-[#f2ecf8] text-[#5b3e7a] border-[#5b3e7a] font-semibold'
-                                    : 'bg-white text-[#6e6878] border-[#e5e0ec] hover:bg-[#f8f7fa]'
+                                    ? 'bg-[#f2ecf8] text-primary border-primary font-semibold'
+                                    : 'bg-white text-muted border-border hover:bg-surface'
                             ]"
                         >
                             Paga al bancone
@@ -396,21 +396,21 @@ export default {
                     </div>
                 </fieldset>
 
-                <p v-if="error" role="alert" class="text-sm font-semibold text-[#b84a39]">{{ error }}</p>
+                <p v-if="error" role="alert" class="text-sm font-semibold text-danger">{{ error }}</p>
 
                 <!-- Bottone principale -->
                 <div class="space-y-2 pt-1">
                     <button
                         type="submit"
                         :disabled="submitting"
-                        class="w-full bg-[#5b3e7a] hover:bg-[#462d61] disabled:opacity-50 text-white text-sm font-semibold py-3 rounded-xl transition"
+                        class="w-full bg-primary hover:bg-[#462d61] disabled:opacity-50 text-white text-sm font-semibold py-3 rounded-xl transition"
                     >
                         <span v-if="submitting">Invio in corso...</span>
                         <span v-else>
                             Paga {{ formatPrice(cart.getTotalPrice()) }}{{ auth.utente ? '' : ' senza account' }}
                         </span>
                     </button>
-                    <p v-if="!auth.utente" class="text-xs text-[#6e6878]">
+                    <p v-if="!auth.utente" class="text-xs text-muted">
                         Puoi creare un account dopo il pagamento per salvare lo scontrino.
                     </p>
                 </div>

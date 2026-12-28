@@ -75,22 +75,22 @@ export default {
                 <button
                     type="button"
                     @click="$emit('back')"
-                    class="text-xs font-semibold text-[#5b3e7a] hover:underline"
+                    class="text-xs font-semibold text-primary hover:underline"
                 >
                     ← Torna al riepilogo
                 </button>
-                <h1 class="text-2xl font-bold text-[#1c1921]">Pagamento con carta</h1>
-                <p class="text-sm text-[#6e6878]">Inserisci i dati della carta per completare l'ordine.</p>
+                <h1 class="text-2xl font-bold text-ink">Pagamento con carta</h1>
+                <p class="text-sm text-muted">Inserisci i dati della carta per completare l'ordine.</p>
             </header>
 
-            <div class="border border-[#e5e0ec] rounded-2xl p-4 bg-[#f8f7fa] flex justify-between items-center text-sm font-bold text-[#1c1921]">
+            <div class="border border-border rounded-2xl p-4 bg-surface flex justify-between items-center text-sm font-bold text-ink">
                 <span>Importo da pagare</span>
-                <span class="text-base text-[#5b3e7a]">{{ formatPrice(total) }}</span>
+                <span class="text-base text-primary">{{ formatPrice(total) }}</span>
             </div>
 
-            <div class="border border-[#e5e0ec] rounded-2xl p-4 bg-white space-y-4">
+            <div class="border border-border rounded-2xl p-4 bg-white space-y-4">
                 <div>
-                    <label for="card-holder" class="block text-xs font-semibold text-[#1c1921] mb-1">
+                    <label for="card-holder" class="block text-xs font-semibold text-ink mb-1">
                         Intestatario della carta
                     </label>
                     <input
@@ -99,12 +99,12 @@ export default {
                         type="text"
                         autocomplete="cc-name"
                         placeholder="Es. Mario Rossi"
-                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                 </div>
 
                 <div>
-                    <label for="card-number" class="block text-xs font-semibold text-[#1c1921] mb-1">
+                    <label for="card-number" class="block text-xs font-semibold text-ink mb-1">
                         Numero carta
                     </label>
                     <input
@@ -116,13 +116,13 @@ export default {
                         autocomplete="cc-number"
                         maxlength="19"
                         placeholder="0000 0000 0000 0000"
-                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] tracking-wider focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-border tracking-wider focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label for="card-expiry" class="block text-xs font-semibold text-[#1c1921] mb-1">
+                        <label for="card-expiry" class="block text-xs font-semibold text-ink mb-1">
                             Scadenza
                         </label>
                         <input
@@ -134,12 +134,12 @@ export default {
                             autocomplete="cc-exp"
                             maxlength="5"
                             placeholder="MM/AA"
-                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
 
                     <div>
-                        <label for="card-cvv" class="block text-xs font-semibold text-[#1c1921] mb-1">
+                        <label for="card-cvv" class="block text-xs font-semibold text-ink mb-1">
                             CVV
                         </label>
                         <input
@@ -150,23 +150,23 @@ export default {
                             autocomplete="cc-csc"
                             maxlength="3"
                             placeholder="123"
-                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-[#e5e0ec] focus:outline-none focus:ring-2 focus:ring-[#5b3e7a]"
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>
             </div>
 
-            <p v-if="errorMessage" role="alert" class="text-sm font-semibold text-[#b84a39]">{{ errorMessage }}</p>
+            <p v-if="errorMessage" role="alert" class="text-sm font-semibold text-danger">{{ errorMessage }}</p>
 
             <div class="space-y-2">
                 <button
                     type="submit"
                     :disabled="submitting"
-                    class="w-full bg-[#5b3e7a] hover:bg-[#462d61] disabled:opacity-50 text-white text-sm font-semibold py-3 rounded-xl transition"
+                    class="w-full bg-primary hover:bg-[#462d61] disabled:opacity-50 text-white text-sm font-semibold py-3 rounded-xl transition"
                 >
                     {{ submitting ? 'Elaborazione pagamento...' : 'Conferma pagamento · ' + formatPrice(total) }}
                 </button>
-                <p class="text-xs text-[#6e6878] text-center">
+                <p class="text-xs text-muted text-center">
                     Pagamento simulato: non verrà addebitato alcun importo reale.
                 </p>
             </div>
