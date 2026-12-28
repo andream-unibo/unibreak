@@ -62,18 +62,6 @@ export default {
                 </div>
             </div>
 
-            <div v-if="!isLoggedIn" class="pt-3 border-t border-border space-y-2.5">
-                <p class="text-xs text-muted">
-                    Vuoi ritrovare i tuoi scontrini? Puoi salvarli creando un account.
-                </p>
-                <router-link
-                    to="/login"
-                    class="block w-full text-center py-2.5 px-4 rounded-xl border border-border bg-white hover:bg-[#f2ecf8] text-sm font-semibold text-ink transition"
-                >
-                    Crea account
-                </router-link>
-            </div>
-
             <router-link
                 to="/"
                 class="block w-full text-center text-xs font-semibold text-primary hover:underline pt-1"

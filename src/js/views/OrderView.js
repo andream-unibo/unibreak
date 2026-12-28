@@ -31,6 +31,25 @@ export default {
         };
     },
 
+    mounted() {
+        const saved = sessionStorage.getItem('pendingOrder');
+        if (saved) {
+            try {
+                const draft = JSON.parse(saved);
+                this.ritiro = draft.ritiro ?? this.ritiro;
+                this.consumazione = draft.consumazione ?? this.consumazione;
+                this.numTavolo = draft.numTavolo ?? this.numTavolo;
+                this.quando = draft.quando ?? this.quando;
+                this.oraProgrammata = draft.oraProgrammata ?? this.oraProgrammata;
+                this.metodoPagamento = draft.metodoPagamento ?? this.metodoPagamento;
+                this.pickupName = draft.pickupName ?? this.pickupName;
+            } catch {
+                // ignore invalid draft
+            }
+            sessionStorage.removeItem('pendingOrder');
+        }
+    },
+
     computed: {
         isEmpty() {
             return this.cart.getTotalItems() === 0;
@@ -57,6 +76,19 @@ export default {
     },
 
     methods: {
+        savePendingOrderAndGo(path) {
+            sessionStorage.setItem('pendingOrder', JSON.stringify({
+                ritiro: this.ritiro,
+                consumazione: this.consumazione,
+                numTavolo: this.numTavolo,
+                quando: this.quando,
+                oraProgrammata: this.oraProgrammata,
+                metodoPagamento: this.metodoPagamento,
+                pickupName: this.pickupName
+            }));
+            sessionStorage.setItem('redirectAfterLogin', '/orders');
+            this.$router.push(path);
+        },
         formatPrice,
 
         getCurrentPickupTime() {
@@ -153,6 +185,9 @@ export default {
                     metodoPagamento: this.metodoPagamento,
                     ora: oraRitiro
                 };
+                if (!this.auth.utente) {
+                    sessionStorage.setItem('lastGuestOrder', JSON.stringify(this.confirmedOrder));
+                }
                 this.showCardStep = false;
                 this.cart.clear();
             } catch (err) {
@@ -410,8 +445,12 @@ export default {
                             Paga {{ formatPrice(cart.getTotalPrice()) }}{{ auth.utente ? '' : ' senza account' }}
                         </span>
                     </button>
-                    <p v-if="!auth.utente" class="text-xs text-muted">
-                        Puoi creare un account dopo il pagamento per salvare lo scontrino.
+                    <p v-if="!auth.utente" class="text-xs text-muted text-center">
+                        Vuoi salvare l'ordine sul tuo account?
+                        <a href="#/login" @click.prevent="savePendingOrderAndGo('/login')" class="text-primary font-semibold hover:underline">Accedi</a>
+                        o
+                        <a href="#/register" @click.prevent="savePendingOrderAndGo('/register')" class="text-primary font-semibold hover:underline">Registrati</a>
+                        prima di confermare.
                     </p>
                 </div>
             </form>
