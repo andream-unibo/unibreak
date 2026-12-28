@@ -73,9 +73,14 @@ try {
         fn(int $id, int $delta) => $prodottoController->increment($id, $delta)
     );
 
-    $router->get('#^ordini/(\d+)/pronto$#', fn()=>$ordineController->segnaPronto());
-    $router->get('#^ordini/(\d+)/consegnato$#', fn()=>$ordineController->segnaConsegnato());
-    $router->get('ordini/pronti-consegnati', fn()=>$ordineController->getProntiEConsegnati());
+    // $router->get('#^ordini/(\d+)/pronto$#', fn()=>$ordineController->segnaPronto());
+    // $router->get('#^ordini/(\d+)/consegnato$#', fn()=>$ordineController->segnaConsegnato());
+    // $router->get('ordini/pronti-consegnati', fn()=>$ordineController->getProntiEConsegnati());
+
+    $router->get('ordini/in-preparazione', fn() => $ordineController->getInPreparazione());
+    $router->get('ordini/da-consegnare', fn() => $ordineController->getDaConsegnare());
+    $router->patch('ordini/(\d+)/pronto', fn(int $id) => $ordineController->segnaDaConsegnare($id));
+    $router->patch('ordini/(\d+)/consegnato', fn(int $id) => $ordineController->segnaConsegnato($id));
 
     $router->dispatch($method, $resource);
 } catch (mysqli_sql_exception $e) {

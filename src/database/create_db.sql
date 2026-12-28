@@ -70,20 +70,23 @@ CREATE TABLE ordine (
     num_tavolo INT DEFAULT NULL,
     da_asporto BOOLEAN NOT NULL DEFAULT FALSE,
     metodo_pagamento VARCHAR(50) NOT NULL,
-    stato ENUM('in preparazione', 'completato') NOT NULL DEFAULT 'in preparazione',
+    stato ENUM('in preparazione', 'pronto', 'consegnato') NOT NULL DEFAULT 'in preparazione',
     tipo ENUM('app', 'da_tessera') NOT NULL,
     prezzo_totale DECIMAL(10, 2) DEFAULT NULL,
     id_utente INT DEFAULT NULL,
     codice_evento VARCHAR(20) DEFAULT NULL,
     id_tessera_acquistata INT DEFAULT NULL,
-    id_gestore INT NOT NULL,
+    id_gestore_pronto INT DEFAULT NULL,
+    id_gestore_consegnato INT DEFAULT NULL,
     FOREIGN KEY (id_utente) REFERENCES utente(id_utente)
         ON DELETE SET NULL ON UPDATE CASCADE,
     FOREIGN KEY (codice_evento) REFERENCES evento(codice)
         ON DELETE SET NULL ON UPDATE CASCADE,
     FOREIGN KEY (id_tessera_acquistata) REFERENCES tessera_acquistata(id_tessera_acquistata)
         ON DELETE SET NULL ON UPDATE CASCADE,
-    FOREIGN KEY (id_gestore) REFERENCES gestore(id_gestore)
+    FOREIGN KEY (id_gestore_pronto) REFERENCES gestore(id_gestore)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (id_gestore_consegnato) REFERENCES gestore(id_gestore)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 

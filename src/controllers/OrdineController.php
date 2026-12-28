@@ -9,35 +9,47 @@ class OrdineController
         $this->ordineRepository = $ordineRepository;
     }
 
-    public function segnaPronto(int $idOrdine): void
-    {
-        $this->cambiaStato($idOrdine, 'pronto');
-    }
-
-    public function segnaConsegnato(int $idOrdine): void
-    {
-        $this->cambiaStato($idOrdine, 'consegnato');
-    }
-
-    private function cambiaStato(int $idOrdine, string $nuovoStato): void
+    public function segnaDaConsegnare(int $idOrdine): void
     {
         if (!$this->ordineRepository->esiste($idOrdine)) {
             ResponseHelper::error('Ordine non trovato', 404);
             return;
         }
 
-        $this->ordineRepository->aggiornaStato($idOrdine, $nuovoStato);
+        $this->ordineRepository->segnaDaConsegnare($idOrdine);
 
         ResponseHelper::json([
-            'messaggio' => "Ordine aggiornato a '$nuovoStato'",
+            'messaggio' => "Ordine aggiornato a 'pronto'",
             'id_ordine' => $idOrdine,
-            'stato' => $nuovoStato,
+            'stato' => 'pronto',
         ], 200);
     }
 
-    public function getProntiEConsegnati(): void
+    public function segnaConsegnato(int $idOrdine): void
     {
-        $ordini = $this->ordineRepository->getOrdiniProntiEConsegnati();
+        if (!$this->ordineRepository->esiste($idOrdine)) {
+            ResponseHelper::error('Ordine non trovato', 404);
+            return;
+        }
+
+        $this->ordineRepository->segnaConsegnato($idOrdine);
+
+        ResponseHelper::json([
+            'messaggio' => "Ordine aggiornato a 'consegnato'",
+            'id_ordine' => $idOrdine,
+            'stato' => 'consegnato',
+        ], 200);
+    }
+
+    public function getInPreparazione(): void
+    {
+        $ordini = $this->ordineRepository->getOrdiniInPreparazione();
+        ResponseHelper::json($ordini, 200);
+    }
+
+    public function getDaConsegnare(): void
+    {
+        $ordini = $this->ordineRepository->getOrdiniDaConsegnare();
         ResponseHelper::json($ordini, 200);
     }
 }

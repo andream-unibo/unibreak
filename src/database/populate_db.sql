@@ -31,11 +31,11 @@ INSERT INTO categoria (nome) VALUES
 
 -- 6. Prodotti (ora con id_gestore che li ha aggiunti)
 INSERT INTO prodotto (nome, prezzo_base, quantita_disponibile, novita_fino_a, percorso_immagine, id_gestore) VALUES
-('Caffè Espresso', 1.10, 200, NULL, '/img/prodotti/caffe.jpg', 1),
-('Cappuccino', 1.50, 150, NULL, '/img/prodotti/cappuccino.jpg', 1),
-('Brioche al Pistacchio', 1.60, 40, CURDATE() + INTERVAL 30 DAY, '/img/prodotti/brioche_pistacchio.jpg', 1),
-('Piadina Squacquerone e Rucola', 5.50, 30, NULL, '/img/prodotti/piadina.jpg', 2),
-('Acqua Naturale 50cl', 1.00, 120, NULL, '/img/prodotti/acqua.jpg', 2);
+('Caffè Espresso', 1.10, 200, NULL, '/uploads/prodotti/caffe.jpg', 1),
+('Cappuccino', 1.50, 150, NULL, '/uploads/prodotti/cappuccino.jpg', 1),
+('Brioche al Pistacchio', 1.60, 40, CURDATE() + INTERVAL 30 DAY, '/uploads/prodotti/brioche_pistacchio.jpg', 1),
+('Piadina Squacquerone e Rucola', 5.50, 30, NULL, '/uploads/prodotti/piadina.jpg', 2),
+('Acqua Naturale 50cl', 1.00, 120, NULL, '/uploads/prodotti/acqua.jpg', 2);
 
 -- 7. Associazione Prodotto - Categoria (N:M)
 INSERT INTO prodotto_categoria (id_prodotto, id_categoria) VALUES
@@ -64,9 +64,9 @@ INSERT INTO menu_prodotto (id_menu, id_prodotto) VALUES
 (2, 5); -- Menu Pranzo Rapido: Acqua
 
 -- 11. Tessere (Catalogo)
-INSERT INTO tessera (nome, descrizione, numero_bollini, percorso_immagine) VALUES
-('Tessera Caffè 10', 'Prepagata da 10 caffè espresso', 10, '/img/tessere/tessera_caffe.png'),
-('Tessera Colazioni 5', 'Prepagata per 5 colazioni complete (cappuccino + brioche)', 5, '/img/tessere/tessera_colazione.png');
+INSERT INTO tessera (nome, descrizione, prezzo, numero_bollini, percorso_immagine) VALUES
+('Tessera Caffè 10', 'Prepagata da 10 caffè espresso', 10.00, 10, '/img/tessere/tessera_caffe.png'),
+('Tessera Colazioni 5', 'Prepagata per 5 colazioni complete (cappuccino + brioche)', 12.00, 5, '/img/tessere/tessera_colazione.png');
 
 -- 12. Tessere Acquistate dagli utenti
 INSERT INTO tessera_acquistata (bollini_residui, data_acquisto, id_utente, id_tessera) VALUES
@@ -74,10 +74,10 @@ INSERT INTO tessera_acquistata (bollini_residui, data_acquisto, id_utente, id_te
 (4, '2026-12-10 09:00:00', 2, 2);
 
 -- 13. Ordini
-INSERT INTO ordine (data_ora_ordine, ora_ritiro, nome_ritiro, num_tavolo, da_asporto, metodo_pagamento, stato, tipo, prezzo_totale, id_utente, codice_evento, id_tessera_acquistata, id_gestore) VALUES
-('2026-12-20 08:15:00', '08:25:00', 'Marco', NULL, TRUE, 'saldo_app', 'completato', 'app', 2.60, 1, NULL, NULL, 1),
-('2026-12-20 10:30:00', '10:35:00', 'Giulia', 4, FALSE, 'tessera', 'completato', 'da_tessera', 0.00, 2, NULL, 2, 2),
-('2026-12-20 12:45:00', '13:00:00', 'Invitato Laurea', NULL, FALSE, 'evento', 'in preparazione', 'app', 6.00, NULL, 'LAUREA2026', NULL, 1);
+INSERT INTO ordine (data_ora_ordine, ora_ritiro, nome_ritiro, num_tavolo, da_asporto, metodo_pagamento, stato, tipo, prezzo_totale, id_utente, codice_evento, id_tessera_acquistata, id_gestore_pronto, id_gestore_consegnato) VALUES
+('2026-12-20 08:15:00', '08:25:00', 'Marco', NULL, TRUE, 'saldo_app', 'consegnato', 'app', 2.60, 1, NULL, NULL, 1, 2),
+('2026-12-20 10:30:00', '10:35:00', 'Giulia', 4, FALSE, 'tessera', 'consegnato', 'da_tessera', 0.00, 2, NULL, 2, 2, 2),
+('2026-12-20 12:45:00', '13:00:00', 'Invitato Laurea', NULL, FALSE, 'evento', 'in preparazione', 'app', 6.00, NULL, 'LAUREA2026', NULL, NULL, NULL);
 
 -- 14. Associazione Ordine - Prodotto (N:M)
 INSERT INTO ordine_prodotto (id_ordine, id_prodotto, qta) VALUES

@@ -119,4 +119,26 @@ export async function caricaMieiEventi() {
     return await richiestaAPI('eventi');
 }
 
+
+
+export async function caricaOrdiniInPreparazione() {
+    return await richiestaAPI('ordini/in-preparazione');
+}
+
+export async function caricaOrdiniDaConsegnare() {
+    return await richiestaAPI('ordini/da-consegnare');
+}
+
+export async function segnaOrdinePronto(idOrdine) {
+    const dati = await richiestaAPI(`ordini/${idOrdine}/pronto`, { method: 'PATCH' });
+    modifiche.value++;
+    return dati;
+}
+
+export async function segnaOrdineConsegnato(idOrdine) {
+    const dati = await richiestaAPI(`ordini/${idOrdine}/consegnato`, { method: 'PATCH' });
+    modifiche.value++;
+    return dati;
+}
+
 export const modifiche = Vue.ref(0);

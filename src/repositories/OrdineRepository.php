@@ -9,15 +9,23 @@ class OrdineRepository
         $this->db = $db;
     }
 
-    public function aggiornaStato(int $idOrdine, string $nuovoStato): bool
+    public function segnaDaConsegnare(int $idOrdine): bool
+    {
+        return $this->aggiornaStato($idOrdine, 'pronto');
+    }
+
+    public function segnaConsegnato(int $idOrdine): bool
+    {
+        return $this->aggiornaStato($idOrdine, 'consegnato');
+    }
+
+    private function aggiornaStato(int $idOrdine, string $nuovoStato): bool
     {
         $sql = "UPDATE ordine SET stato = ? WHERE id_ordine = ?";
         $stmt = $this->db->prepare($sql);
         $stmt->bind_param('si', $nuovoStato, $idOrdine);
         $stmt->execute();
 
-        // affected_rows è 0 sia se l'id non esiste sia se era già in quello stato;
-        // con un controllo veloce distinguiamo i due casi o usiamo solo affected_rows
         $aggiornato = $stmt->affected_rows > 0;
         $stmt->close();
 
@@ -37,22 +45,40 @@ class OrdineRepository
         return $esiste;
     }
 
-    public function getOrdiniProntiEConsegnati(): array
+    public function getOrdiniInPreparazione(): array
+    {
+        return $this->getOrdiniPerStato('in preparazione');
+    }
+
+    public function getOrdiniDaConsegnare(): array
+    {
+        return $this->getOrdiniPerStato('pronto');
+    }
+
+    private function getOrdiniPerStato(string $stato): array
     {
         $sql = "SELECT
                     o.id_ordine,
                     o.stato,
-                    o.data_ora,
-                    do.id_prodotto,
+                    o.data_ora_ordine,
+                    o.ora_ritiro,
+                    o.nome_ritiro,
+                    op.id_prodotto,
                     p.nome AS nome_prodotto,
-                    do.quantita
+                    op.qta AS quantita
                 FROM ordine o
-                LEFT JOIN dettaglio_ordine do ON o.id_ordine = do.id_ordine
-                LEFT JOIN prodotto p ON do.id_prodotto = p.id_prodotto
-                WHERE o.stato IN ('pronto', 'consegnato')
+                LEFT JOIN ordine_prodotto op ON o.id_ordine = op.id_ordine
+                LEFT JOIN prodotto p ON op.id_prodotto = p.id_prodotto
+                WHERE o.stato = ?
                 ORDER BY o.id_ordine ASC";
-        $result = $this->db->query($sql);
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bind_param('s', $stato);
+        $stmt->execute();
+        $result = $stmt->get_result();
         $rows = $result->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+
         $ordini = [];
         foreach ($rows as $row) {
             $id = (int) $row['id_ordine'];
@@ -60,7 +86,9 @@ class OrdineRepository
                 $ordini[$id] = [
                     'id_ordine' => $id,
                     'stato' => $row['stato'],
-                    'data_ora' => $row['data_ora'],
+                    'data_ora' => $row['data_ora_ordine'],
+                    'ora_ritiro' => $row['ora_ritiro'],
+                    'nome_ritiro' => $row['nome_ritiro'],
                     'prodotti' => [],
                 ];
             }
@@ -72,6 +100,7 @@ class OrdineRepository
                 ];
             }
         }
+
         return array_values($ordini);
     }
 }
