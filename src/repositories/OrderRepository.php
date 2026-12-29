@@ -14,72 +14,14 @@ class OrderRepository
         try {
             $this->db->begin_transaction();
 
-            $sqlOrder = "
-                INSERT INTO `order` (
-                    ordered_at,
-                    pickup_time,
-                    pickup_name,
-                    table_number,
-                    takeaway,
-                    payment_method,
-                    status,
-                    type,
-                    total_price,
-                    user_id
-                ) VALUES (
-                    NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?
-                )
-            ";
-
-            $pickupTime    = $orderData['pickup_time'];
-            $pickupName    = $orderData['pickup_name'];
-            $tableNumber   = isset($orderData['table_number']) ? (int) $orderData['table_number'] : null;
-            $takeaway      = !empty($orderData['takeaway']) ? 1 : 0;
-            $paymentMethod = $orderData['payment_method'];
-            $status        = $orderData['status'] ?? 'preparing';
-            $type          = $orderData['type'] ?? 'app';
-            $totalPrice    = (float) ($orderData['total_price'] ?? 0);
-            $userId        = isset($orderData['user_id']) ? (int) $orderData['user_id'] : null;
-
-            $stmt = $this->db->prepare($sqlOrder);
-            $stmt->bind_param(
-                'ssiisssdi',
-                $pickupTime,
-                $pickupName,
-                $tableNumber,
-                $takeaway,
-                $paymentMethod,
-                $status,
-                $type,
-                $totalPrice,
-                $userId
-            );
-            $stmt->execute();
-
-            $orderId = (int) $this->db->insert_id;
+            $orderId = $this->insertOrder($orderData);
 
             if (!empty($products)) {
-                $sqlProd = "INSERT INTO order_product (order_id, product_id, qty) VALUES (?, ?, ?)";
-                $stmtProd = $this->db->prepare($sqlProd);
-
-                foreach ($products as $item) {
-                    $productId = (int) $item['product_id'];
-                    $qty       = (int) $item['qty'];
-                    $stmtProd->bind_param('iii', $orderId, $productId, $qty);
-                    $stmtProd->execute();
-                }
+                $this->insertOrderProducts($orderId, $products);
             }
 
             if (!empty($menus)) {
-                $sqlMenu = "INSERT INTO order_menu (order_id, menu_id, qty) VALUES (?, ?, ?)";
-                $stmtMenu = $this->db->prepare($sqlMenu);
-
-                foreach ($menus as $item) {
-                    $menuId = (int) $item['menu_id'];
-                    $qty    = (int) $item['qty'];
-                    $stmtMenu->bind_param('iii', $orderId, $menuId, $qty);
-                    $stmtMenu->execute();
-                }
+                $this->insertOrderMenus($orderId, $menus);
             }
 
             $this->db->commit();
@@ -87,6 +29,163 @@ class OrderRepository
         } catch (Throwable $e) {
             $this->db->rollback();
             throw $e;
+        }
+    }
+
+    public function createOrderFromCard(int $purchasedCardId, int $qty, int $managerId): int
+    {
+        if ($purchasedCardId < 1 || $qty < 1 || $managerId < 1) {
+            throw new InvalidArgumentException('Invalid purchased_card_id, qty, or manager_id', 400);
+        }
+
+        $cardRepository = new CardRepository($this->db);
+
+        try {
+            $this->db->begin_transaction();
+
+            $purchasedCard = $cardRepository->getPurchasedCardById($purchasedCardId, true);
+            if (!$purchasedCard) {
+                throw new RuntimeException('Purchased card not found', 404);
+            }
+
+            if ((int) $purchasedCard['remaining_stamps'] < $qty) {
+                throw new RuntimeException('Insufficient stamps on card', 400);
+            }
+
+            $cardProducts = $cardRepository->getCardProducts((int) $purchasedCard['card_id']);
+            if (empty($cardProducts)) {
+                throw new RuntimeException('No products associated with this card', 400);
+            }
+
+            $userId = (int) $purchasedCard['user_id'];
+            $orderData = [
+                'pickup_time'          => date('H:i:s'),
+                'pickup_name'          => $this->getUserFirstName($userId),
+                'table_number'         => null,
+                'takeaway'             => false,
+                'payment_method'       => 'card',
+                'status'               => 'delivered',
+                'type'                 => 'from_card',
+                'total_price'          => 0.00,
+                'user_id'              => $userId,
+                'purchased_card_id'    => $purchasedCardId,
+                'ready_manager_id'     => $managerId,
+                'delivered_manager_id' => $managerId,
+            ];
+
+            $orderId = $this->insertOrder($orderData);
+
+            $products = array_map(
+                fn(array $row) => [
+                    'product_id' => (int) $row['product_id'],
+                    'qty'        => $qty,
+                ],
+                $cardProducts
+            );
+            $this->insertOrderProducts($orderId, $products);
+
+            if (!$cardRepository->useStamps($purchasedCardId, $qty)) {
+                throw new RuntimeException('Insufficient stamps on card', 400);
+            }
+
+            $this->db->commit();
+            return $orderId;
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+    }
+
+    private function getUserFirstName(int $userId): string
+    {
+        $stmt = $this->db->prepare("SELECT first_name FROM user WHERE user_id = ?");
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        return $row['first_name'] ?? 'Cliente';
+    }
+
+    public function insertOrder(array $orderData): int
+    {
+        $sqlOrder = "
+            INSERT INTO `order` (
+                ordered_at,
+                pickup_time,
+                pickup_name,
+                table_number,
+                takeaway,
+                payment_method,
+                status,
+                type,
+                total_price,
+                user_id,
+                purchased_card_id,
+                ready_manager_id,
+                delivered_manager_id
+            ) VALUES (
+                NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            )
+        ";
+
+        $pickupTime         = $orderData['pickup_time'];
+        $pickupName         = $orderData['pickup_name'];
+        $tableNumber        = isset($orderData['table_number']) ? (int) $orderData['table_number'] : null;
+        $takeaway           = !empty($orderData['takeaway']) ? 1 : 0;
+        $paymentMethod      = $orderData['payment_method'];
+        $status             = $orderData['status'] ?? 'preparing';
+        $type               = $orderData['type'] ?? 'app';
+        $totalPrice         = (float) ($orderData['total_price'] ?? 0);
+        $userId             = isset($orderData['user_id']) ? (int) $orderData['user_id'] : null;
+        $purchasedCardId    = isset($orderData['purchased_card_id']) ? (int) $orderData['purchased_card_id'] : null;
+        $readyManagerId     = isset($orderData['ready_manager_id']) ? (int) $orderData['ready_manager_id'] : null;
+        $deliveredManagerId = isset($orderData['delivered_manager_id']) ? (int) $orderData['delivered_manager_id'] : null;
+
+        $stmt = $this->db->prepare($sqlOrder);
+        $stmt->bind_param(
+            'ssiisssdiiii',
+            $pickupTime,
+            $pickupName,
+            $tableNumber,
+            $takeaway,
+            $paymentMethod,
+            $status,
+            $type,
+            $totalPrice,
+            $userId,
+            $purchasedCardId,
+            $readyManagerId,
+            $deliveredManagerId
+        );
+        $stmt->execute();
+
+        return (int) $this->db->insert_id;
+    }
+
+    public function insertOrderProducts(int $orderId, array $products): void
+    {
+        $sqlProd = "INSERT INTO order_product (order_id, product_id, qty) VALUES (?, ?, ?)";
+        $stmtProd = $this->db->prepare($sqlProd);
+
+        foreach ($products as $item) {
+            $productId = (int) $item['product_id'];
+            $qty       = (int) $item['qty'];
+            $stmtProd->bind_param('iii', $orderId, $productId, $qty);
+            $stmtProd->execute();
+        }
+    }
+
+    public function insertOrderMenus(int $orderId, array $menus): void
+    {
+        $sqlMenu = "INSERT INTO order_menu (order_id, menu_id, qty) VALUES (?, ?, ?)";
+        $stmtMenu = $this->db->prepare($sqlMenu);
+
+        foreach ($menus as $item) {
+            $menuId = (int) $item['menu_id'];
+            $qty    = (int) $item['qty'];
+            $stmtMenu->bind_param('iii', $orderId, $menuId, $qty);
+            $stmtMenu->execute();
         }
     }
 
@@ -150,21 +249,27 @@ class OrderRepository
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function markAsReady(int $orderId): bool
+    public function markAsReady(int $orderId, int $managerId): bool
     {
-        return $this->updateStatus($orderId, 'ready');
+        return $this->updateStatus($orderId, $managerId, 'ready');
     }
 
-    public function markAsDelivered(int $orderId): bool
+    public function markAsDelivered(int $orderId, int $managerId): bool
     {
-        return $this->updateStatus($orderId, 'delivered');
+        return $this->updateStatus($orderId, $managerId, 'delivered');
     }
 
-    private function updateStatus(int $orderId, string $newStatus): bool
+    private function updateStatus(int $orderId, int $managerId, string $newStatus): bool
     {
-        $sql = "UPDATE `order` SET status = ? WHERE order_id = ?";
+        $managerColumn = match ($newStatus) {
+            'ready' => 'ready_manager_id',
+            'delivered' => 'delivered_manager_id',
+            default => throw new InvalidArgumentException("Stato non valido: $newStatus"),
+        };
+
+        $sql = "UPDATE `order` SET status = ?, {$managerColumn} = ? WHERE order_id = ?";
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('si', $newStatus, $orderId);
+        $stmt->bind_param('sii', $newStatus, $managerId, $orderId);
         $stmt->execute();
 
         $updated = $stmt->affected_rows > 0;

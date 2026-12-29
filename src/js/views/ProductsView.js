@@ -6,6 +6,7 @@ import {
     changes,
     createDiscount
 } from '../data.js';
+import { formatPrice } from '../utils.js';
 
 export const ProductsView = {
     data() {
@@ -123,21 +124,19 @@ export const ProductsView = {
                 this.caricamento = false;
             }
         },
-        formattaPrezzo(prezzo) {
-            return prezzo.toFixed(2).replace('.', ',') + ' €';
-        },
+        formatPrice,
         incrementa(p) {
-            p.nuovaQuantita++;
+            p.newQuantity++;
         },
         decrementa(p) {
-            if (p.nuovaQuantita > 0) {
-                p.nuovaQuantita--;
+            if (p.newQuantity > 0) {
+                p.newQuantity--;
             }
         },
         async applicaQuantita(p) {
             try {
-                await updateProductQuantity(p.id, p.nuovaQuantita);
-                p.quantita = p.nuovaQuantita; // allinea il valore salvato
+                await updateProductQuantity(p.id, p.newQuantity);
+                p.quantity = p.newQuantity; // allinea il valore salvato
             } catch (e) {
                 this.errore = e.message;
             }
@@ -147,132 +146,286 @@ export const ProductsView = {
         }
     },
     template: /* html */ `
-        <section>
-            <h2>Lista Prodotti</h2>
+        <section class="space-y-5">
+            <header class="flex items-center justify-between gap-3">
+                <h2 class="text-2xl font-bold text-ink tracking-tight">Lista Prodotti</h2>
+                <button
+                    type="button"
+                    @click="apriFormProdotto"
+                    class="bg-primary hover:bg-[#462d61] active:scale-[0.98] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition whitespace-nowrap"
+                >
+                    + Aggiungi prodotto
+                </button>
+            </header>
 
-            <p v-if="caricamento" class="stato">Caricamento prodotti...</p>
-            <p v-else-if="errore" class="errore" role="alert">{{ errore }}</p>
-            <p v-else-if="!prodotti.length" class="stato">Nessun prodotto disponibile.</p>
+            <form
+                v-if="mostraFormProdotto"
+                @submit.prevent="salvaProdotto"
+                class="bg-surface border border-border rounded-2xl p-5 space-y-4"
+            >
+                <h3 class="text-lg font-bold text-ink">Nuovo prodotto</h3>
 
-            <li v-for="p in prodotti" :key="p.id">
-    <img
-        v-if="p.immagine"
-        :src="p.immagine.startsWith('/') ? p.immagine : '/' + p.immagine"
-        :alt="p.nome"
-        style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px; margin-right: 10px; vertical-align: middle;"
-    />
-    <strong>#{{ p.id }} {{ p.nome }}</strong>
-    —
-    <template v-if="p.percentuale !== null">
-        <del style="color: #777; margin-right: 4px;">{{ formattaPrezzo(p.prezzo) }}</del>
-        <strong>{{ formattaPrezzo(calcolaPrezzoScontato(p.prezzo, p.percentuale)) }}</strong>
-    </template>
-    <template v-else>
-        {{ formattaPrezzo(p.prezzo) }}
-    </template>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2">
+                        <label for="nome" class="block text-xs font-semibold text-ink mb-1">Nome</label>
+                        <input
+                            id="nome"
+                            type="text"
+                            v-model.trim="nuovoProdotto.nome"
+                            required
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                        />
+                    </div>
 
-    | Categorie: {{ p.categorie.length ? p.categorie.join(', ') : 'Nessuna' }}
+                    <div>
+                        <label for="prezzo" class="block text-xs font-semibold text-ink mb-1">Prezzo (€)</label>
+                        <input
+                            id="prezzo"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            v-model.number="nuovoProdotto.prezzo_base"
+                            required
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                        />
+                    </div>
 
-    <template v-if="p.percentuale !== null">
-        | Sconto: -{{ p.percentuale }}% ({{ p.dataInizio }} - {{ p.dataFine }})
-    </template>
-    <template v-else>
-        |
-        <button type="button" @click="apriFormSconto(p)">
-            Aggiungi sconto
-        </button>
-    </template>
+                    <div>
+                        <label for="quantita" class="block text-xs font-semibold text-ink mb-1">Quantità disponibile</label>
+                        <input
+                            id="quantita"
+                            type="number"
+                            min="0"
+                            v-model.number="nuovoProdotto.quantita_disponibile"
+                            required
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                        />
+                    </div>
 
-    <!-- Form inline per aggiungere lo sconto al singolo prodotto -->
-    <form
-        v-if="prodottoScontoId === p.id"
-        @submit.prevent="salvaSconto(p)"
-        style="margin: 8px 0; padding: 8px; border: 1px solid #ccc; border-radius: 6px;"
-    >
-        <label>
-            Percentuale (%):
-            <input
-                type="number"
-                min="1"
-                max="100"
-                step="0.01"
-                v-model.number="nuovoSconto.percentuale"
-                required
-            />
-        </label>
-        <label style="margin-left: 10px;">
-            Inizio:
-            <input type="date" v-model="nuovoSconto.data_inizio" required />
-        </label>
-        <label style="margin-left: 10px;">
-            Fine:
-            <input type="date" v-model="nuovoSconto.data_fine" :min="nuovoSconto.data_inizio" required />
-        </label>
-        <span style="margin-left: 10px; color: #555;" v-if="nuovoSconto.percentuale > 0">
-            (Anteprima: {{ formattaPrezzo(calcolaPrezzoScontato(p.prezzo, nuovoSconto.percentuale)) }})
-        </span>
-        <div style="margin-top: 6px;">
-            <button type="submit">Salva sconto</button>
-            <button type="button" @click="chiudiFormSconto">Annulla</button>
-        </div>
-    </form>
-
-    <div>
-        Quantità attuale: {{ p.quantita }} |
-        <button type="button" @click="decrementa(p)" :disabled="p.nuovaQuantita <= 0">-</button>
-        <span> {{ p.nuovaQuantita }} </span>
-        <button type="button" @click="incrementa(p)">+</button>
-        <button
-            type="button"
-            @click="applicaQuantita(p)"
-            :disabled="p.nuovaQuantita === p.quantita"
-        >
-            Applica
-        </button>
-    </div>
-</li>
-
-            <div class="azioni-fondo">
-                <button type="button" @click="apriFormProdotto">Aggiungi prodotto</button>
-            </div>
-
-            <form v-if="mostraFormProdotto" @submit.prevent="salvaProdotto" class="form-nuovo-prodotto">
-                <h3>Nuovo prodotto</h3>
-
-                <div>
-                    <label for="nome">Nome:</label>
-                    <input id="nome" type="text" v-model.trim="nuovoProdotto.nome" required />
+                    <div class="sm:col-span-2">
+                        <label for="immagine" class="block text-xs font-semibold text-ink mb-1">Immagine (JPG, PNG, WebP - opzionale)</label>
+                        <input
+                            id="immagine"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            @change="selezionaImmagine"
+                            class="w-full text-sm text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#ebe4f5] file:text-primary hover:file:bg-[#dfd4ef]"
+                        />
+                    </div>
                 </div>
 
-                <div>
-                    <label for="prezzo">Prezzo (€):</label>
-                    <input id="prezzo" type="number" step="0.01" min="0" v-model.number="nuovoProdotto.prezzo_base" required />
-                </div>
-
-                <div>
-                    <label for="quantita">Quantità disponibile:</label>
-                    <input id="quantita" type="number" min="0" v-model.number="nuovoProdotto.quantita_disponibile" required />
-                </div>
-
-                <div>
-                    <label for="immagine">Immagine (JPG, PNG, WebP - opzionale):</label>
-                    <input id="immagine" type="file" accept="image/jpeg,image/png,image/webp" @change="selezionaImmagine" />
-                </div>
-
-                <fieldset>
-                    <legend>Categorie</legend>
-                    <p v-if="!categorieDisponibili.length">Nessuna categoria disponibile.</p>
-                    <label v-for="c in categorieDisponibili" :key="c.id" style="margin-right: 1rem;">
-                        <input type="checkbox" :value="c.id" v-model="nuovoProdotto.categorie" />
-                        {{ c.nome }}
-                    </label>
+                <fieldset class="space-y-2">
+                    <legend class="text-xs font-semibold text-ink">Categorie</legend>
+                    <p v-if="!categorieDisponibili.length" class="text-sm text-muted">Nessuna categoria disponibile.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <label
+                            v-for="c in categorieDisponibili"
+                            :key="c.id"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-white text-xs font-medium text-ink cursor-pointer hover:bg-green-50"
+                        >
+                            <input type="checkbox" :value="c.id" v-model="nuovoProdotto.categorie" class="accent-primary" />
+                            {{ c.name }}
+                        </label>
+                    </div>
                 </fieldset>
 
-                <div style="margin-top: 0.75rem;">
-                    <button type="submit">Salva prodotto</button>
-                    <button type="button" @click="chiudiFormProdotto">Annulla</button>
+                <div class="flex gap-2 pt-1">
+                    <button
+                        type="submit"
+                        class="bg-primary hover:bg-[#462d61] text-white text-sm font-semibold px-4 py-2 rounded-xl transition"
+                    >
+                        Salva prodotto
+                    </button>
+                    <button
+                        type="button"
+                        @click="chiudiFormProdotto"
+                        class="bg-white hover:bg-surface text-muted border border-border text-sm font-semibold px-4 py-2 rounded-xl transition"
+                    >
+                        Annulla
+                    </button>
                 </div>
             </form>
+
+            <p v-if="caricamento" class="text-sm text-muted text-center py-6">Caricamento prodotti...</p>
+            <p
+                v-else-if="errore"
+                role="alert"
+                class="bg-[#fdf2f4] text-danger border border-[#f0c9d1] rounded-xl px-4 py-3 text-sm font-medium"
+            >
+                {{ errore }}
+            </p>
+            <p
+                v-else-if="!prodotti.length"
+                class="bg-white border border-dashed border-border rounded-xl p-6 text-center text-muted text-sm"
+            >
+                Nessun prodotto disponibile.
+            </p>
+
+            <ul v-else class="list-none p-0 m-0 flex flex-col gap-3">
+                <li
+                    v-for="p in prodotti"
+                    :key="p.id"
+                    class="bg-white border border-border rounded-2xl p-4 transition hover:border-[#cbbbe0] hover:shadow-[0_4px_12px_rgba(76,53,117,0.06)]"
+                >
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                        <!-- Immagine grande a sinistra -->
+                        <div class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-surface border border-border">
+                            <img
+                                v-if="p.image"
+                                :src="p.image.startsWith('/') ? p.image : '/' + p.image"
+                                :alt="p.name"
+                                class="w-full h-full object-cover"
+                            />
+                            <div v-else class="w-full h-full flex items-center justify-center text-xs text-muted">
+                                No img
+                            </div>
+                        </div>
+
+                        <!-- Nome prodotto + categorie e sconto -->
+                        <div class="flex-1 min-w-0 space-y-2">
+                            <h3 class="text-lg sm:text-xl font-bold text-ink leading-tight truncate">
+                                {{ p.name }}
+                            </h3>
+
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span
+                                    v-for="cat in p.categories"
+                                    :key="cat"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800"
+                                >
+                                    {{ cat }}
+                                </span>
+                                <span
+                                    v-if="!p.categories.length"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface text-muted"
+                                >
+                                    Nessuna categoria
+                                </span>
+
+                                <span
+                                    v-if="p.percentage !== null"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700"
+                                >
+                                    -{{ p.percentage }}% ({{ p.startDate }} - {{ p.endDate }})
+                                </span>
+                                <button
+                                    v-else
+                                    type="button"
+                                    @click="apriFormSconto(p)"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition cursor-pointer"
+                                >
+                                    Sconta
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Blocco prezzo (più a destra, non tutto a destra) -->
+                        <div class="flex flex-row sm:flex-col items-baseline sm:items-end justify-start sm:justify-center gap-2 sm:gap-0.5 shrink-0 sm:mr-3">
+                            <template v-if="p.percentage !== null">
+                                <span class="text-base font-semibold text-muted line-through">
+                                    {{ formatPrice(p.price) }}
+                                </span>
+                                <span class="text-sm font-bold text-ink">
+                                    {{ formatPrice(calcolaPrezzoScontato(p.price, p.percentage)) }}
+                                </span>
+                            </template>
+                            <template v-else>
+                                <span class="text-base font-bold text-ink">
+                                    {{ formatPrice(p.price) }}
+                                </span>
+                            </template>
+                        </div>
+
+                        <!-- Controlli quantità (tutto a destra) -->
+                        <div class="flex flex-col sm:items-end gap-1.5 shrink-0">
+                            <span class="text-xs text-muted">Quantità: <strong class="text-ink">{{ p.quantity }}</strong></span>
+                            <div class="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    @click="decrementa(p)"
+                                    :disabled="p.newQuantity <= 0"
+                                    class="w-8 h-8 rounded-lg border border-border bg-white hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed text-ink font-bold transition"
+                                >
+                                    −
+                                </button>
+                                <span class="w-7 text-center text-sm font-semibold text-ink">{{ p.newQuantity }}</span>
+                                <button
+                                    type="button"
+                                    @click="incrementa(p)"
+                                    class="w-8 h-8 rounded-lg border border-border bg-white hover:bg-surface text-ink font-bold transition"
+                                >
+                                    +
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="applicaQuantita(p)"
+                                    :disabled="p.newQuantity === p.quantity"
+                                    class="ml-1 px-3 py-1.5 rounded-lg bg-primary hover:bg-[#462d61] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition"
+                                >
+                                    Applica
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form inline per aggiungere lo sconto al singolo prodotto -->
+                    <form
+                        v-if="prodottoScontoId === p.id"
+                        @submit.prevent="salvaSconto(p)"
+                        class="mt-4 pt-3 border-t border-border flex flex-wrap items-end gap-3"
+                    >
+                        <div>
+                            <label class="block text-xs font-semibold text-ink mb-1">Percentuale (%)</label>
+                            <input
+                                type="number"
+                                min="1"
+                                max="100"
+                                step="0.01"
+                                v-model.number="nuovoSconto.percentuale"
+                                required
+                                class="w-24 px-3 py-1.5 text-sm rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                            />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink mb-1">Inizio</label>
+                            <input
+                                type="date"
+                                v-model="nuovoSconto.data_inizio"
+                                required
+                                class="px-3 py-1.5 text-sm rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                            />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink mb-1">Fine</label>
+                            <input
+                                type="date"
+                                v-model="nuovoSconto.data_fine"
+                                :min="nuovoSconto.data_inizio"
+                                required
+                                class="px-3 py-1.5 text-sm rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                            />
+                        </div>
+                        <span v-if="nuovoSconto.percentuale > 0" class="text-xs text-muted pb-2">
+                            Anteprima: <strong class="text-ink">{{ formatPrice(calcolaPrezzoScontato(p.price, nuovoSconto.percentuale)) }}</strong>
+                        </span>
+                        <div class="flex gap-2 ml-auto">
+                            <button
+                                type="submit"
+                                class="bg-primary hover:bg-[#462d61] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition"
+                            >
+                                Salva sconto
+                            </button>
+                            <button
+                                type="button"
+                                @click="chiudiFormSconto"
+                                class="bg-white hover:bg-surface text-muted border border-border text-xs font-semibold px-3.5 py-2 rounded-lg transition"
+                            >
+                                Annulla
+                            </button>
+                        </div>
+                    </form>
+                </li>
+            </ul>
         </section>
     `
 };

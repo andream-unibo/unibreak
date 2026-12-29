@@ -1,108 +1,250 @@
-graph BarUniversitarioEER {
-    layout=dot;
-    rankdir=TB;
-    splines=ortho;
-    nodesep=0.8;
-    ranksep=0.9;
-    fontname="Arial";
-    fontsize=12;
+digraph bar_universitario {
+    graph [
+        rankdir=LR
+        splines=ortho
+        nodesep=0.6
+        ranksep=1.2
+        fontname="Helvetica"
+        bgcolor="#ffffff"
+        label="Database Schema: bar_universitario"
+        labelloc=t
+        fontsize=20
+    ];
 
-    node [fontname="Arial", fontsize=10];
-    edge [fontname="Arial", fontsize=9];
+    node [
+        shape=plain
+        fontname="Helvetica"
+        fontsize=10
+    ];
 
-    // ==================== ENTITÀ ====================
-    node [shape=box, style="filled,bold", fillcolor="#DCEBFF", color="#2B5B84", width=1.8, height=0.6];
+    edge [
+        color="#4a5568"
+        arrowsize=0.7
+        fontname="Helvetica"
+        fontsize=8
+    ];
 
-    UTENTE [label="UTENTE\n──────────────\nPK id_utente\nnome, cognome\nemail_universitaria (UQ)\npassword, ruolo\nsaldo_conto\npercorso_immagine_profilo"];
-    GESTORE [label="GESTORE\n──────────────\nPK id_gestore\nnome\ncredenziali (UQ)"];
-    EVENTO [label="EVENTO\n──────────────\nPK codice\nattivo\ndata_creazione"];
-    RICARICA [label="RICARICA\n──────────────\nPK id_ricarica\nimporto\ndata_ora"];
-    TESSERA [label="TESSERA\n──────────────\nPK id_tessera\nnome, descrizione\nnumero_bollini\npercorso_immagine"];
-    TESSERA_ACQUISTATA [label="TESSERA_ACQUISTATA\n──────────────\nPK id_tessera_acquistata\nbollini_residui\ndata_acquisto"];
-    ORDINE [label="ORDINE\n──────────────\nPK id_ordine\ndata_ora_ordine, ora_ritiro\nnome_ritiro, num_tavolo\nda_asporto, metodo_pagamento\nstato, tipo, prezzo_totale"];
-    PRODOTTO [label="PRODOTTO\n──────────────\nPK id_prodotto\nnome, prezzo_base\nquantita_disponibile\nnovita_fino_a\npercorso_immagine"];
-    CATEGORIA [label="CATEGORIA\n──────────────\nPK id_categoria\nnome (UQ)"];
-    SCONTO [label="SCONTO\n──────────────\nPK id_sconto\npercentuale\ndata_inizio\ndata_fine"];
-    MENU [label="MENU\n──────────────\nPK id_menu\nnome\nprezzo_menu"];
+    // ==================== MAIN ENTITIES ====================
 
-    // ==================== RELAZIONI ====================
-    node [shape=diamond, style=filled, fillcolor="#E8F5E9", color="#2E7D32", width=1.5, height=0.8];
+    user [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2b6cb0" colspan="2"><font color="white"><b>user</b></font></td></tr>
+            <tr><td align="left" port="user_id"><b>PK</b> user_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">first_name</td><td align="left">VARCHAR(50)</td></tr>
+            <tr><td align="left">last_name</td><td align="left">VARCHAR(50)</td></tr>
+            <tr><td align="left">university_email</td><td align="left">VARCHAR(100) UQ</td></tr>
+            <tr><td align="left">password</td><td align="left">VARCHAR(255)</td></tr>
+            <tr><td align="left">role</td><td align="left">ENUM</td></tr>
+            <tr><td align="left">account_balance</td><td align="left">DECIMAL(10,2)</td></tr>
+            <tr><td align="left">profile_image_path</td><td align="left">VARCHAR(255)</td></tr>
+        </table>
+    >];
 
-    CREA_EVENTO [label="Crea"];
-    EFFETTUA_RICARICA [label="Effettua"];
-    ACQUISTA_TESSERA [label="Acquista"];
-    RIFERITA_A [label="Riferita a"];
-    EFFETTUA_ORDINE [label="Effettua"];
-    USA_EVENTO [label="Usa\n(evento)"];
-    USA_TESSERA [label="Usa\n(tessera)"];
-    GESTISCE_ORDINE [label="Gestisce"];
-    CONTIENE_PROD [label="Contiene\n(qta)"];
-    CONTIENE_MENU [label="Contiene\n(qta)"];
-    COMPOSTO_DA [label="Composto da"];
-    APPARTIENE_A [label="Appartiene a"];
-    HA_SCONTO [label="Ha"];
-    CREA_SCONTO [label="Applica"];
+    manager [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2b6cb0" colspan="2"><font color="white"><b>manager</b></font></td></tr>
+            <tr><td align="left" port="manager_id"><b>PK</b> manager_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">name</td><td align="left">VARCHAR(100)</td></tr>
+            <tr><td align="left">credentials</td><td align="left">VARCHAR(255) UQ</td></tr>
+        </table>
+    >];
 
-    // Nuove relazioni Gestore - Prodotto
-    AGGIUNGE_PROD [label="Aggiunge", fillcolor="#FCE4EC", color="#AD1457"];
-    REFILL [label="Refill\n────────\nquantita\ndata_ora", fillcolor="#FFF2CC", color="#B7950B", width=1.6, height=0.9];
+    event [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2c7a7b" colspan="2"><font color="white"><b>event</b></font></td></tr>
+            <tr><td align="left" port="code"><b>PK</b> code</td><td align="left">VARCHAR(20)</td></tr>
+            <tr><td align="left">active</td><td align="left">BOOLEAN</td></tr>
+            <tr><td align="left">created_at</td><td align="left">DATETIME</td></tr>
+            <tr><td align="left" port="user_id"><i>FK</i> user_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    // ==================== COLLEGAMENTI E CARDINALITÀ ====================
+    top_up [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2c7a7b" colspan="2"><font color="white"><b>top_up</b></font></td></tr>
+            <tr><td align="left" port="top_up_id"><b>PK</b> top_up_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">amount</td><td align="left">DECIMAL(10,2)</td></tr>
+            <tr><td align="left">created_at</td><td align="left">DATETIME</td></tr>
+            <tr><td align="left" port="user_id"><i>FK</i> user_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    // Utente
-    UTENTE -- CREA_EVENTO [xlabel="(0,N)"];
-    CREA_EVENTO -- EVENTO [xlabel="(1,1)"];
+    card [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2c7a7b" colspan="2"><font color="white"><b>card</b></font></td></tr>
+            <tr><td align="left" port="card_id"><b>PK</b> card_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">name</td><td align="left">VARCHAR(100)</td></tr>
+            <tr><td align="left">description</td><td align="left">TEXT</td></tr>
+            <tr><td align="left">price</td><td align="left">DECIMAL(10,2)</td></tr>
+            <tr><td align="left">stamp_count</td><td align="left">INT</td></tr>
+            <tr><td align="left">image_path</td><td align="left">VARCHAR(255)</td></tr>
+        </table>
+    >];
 
-    UTENTE -- EFFETTUA_RICARICA [xlabel="(0,N)"];
-    EFFETTUA_RICARICA -- RICARICA [xlabel="(1,1)"];
+    purchased_card [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2c7a7b" colspan="2"><font color="white"><b>purchased_card</b></font></td></tr>
+            <tr><td align="left" port="purchased_card_id"><b>PK</b> purchased_card_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">remaining_stamps</td><td align="left">INT</td></tr>
+            <tr><td align="left">purchased_at</td><td align="left">DATETIME</td></tr>
+            <tr><td align="left" port="user_id"><i>FK</i> user_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="card_id"><i>FK</i> card_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    UTENTE -- ACQUISTA_TESSERA [xlabel="(0,N)"];
-    ACQUISTA_TESSERA -- TESSERA_ACQUISTATA [xlabel="(1,1)"];
+    order [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#b7791f" colspan="2"><font color="white"><b>order</b></font></td></tr>
+            <tr><td align="left" port="order_id"><b>PK</b> order_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">ordered_at</td><td align="left">DATETIME</td></tr>
+            <tr><td align="left">pickup_time</td><td align="left">TIME</td></tr>
+            <tr><td align="left">pickup_name</td><td align="left">VARCHAR(100)</td></tr>
+            <tr><td align="left">table_number</td><td align="left">INT</td></tr>
+            <tr><td align="left">takeaway</td><td align="left">BOOLEAN</td></tr>
+            <tr><td align="left">payment_method</td><td align="left">VARCHAR(50)</td></tr>
+            <tr><td align="left">status</td><td align="left">ENUM</td></tr>
+            <tr><td align="left">type</td><td align="left">ENUM</td></tr>
+            <tr><td align="left">total_price</td><td align="left">DECIMAL(10,2)</td></tr>
+            <tr><td align="left" port="user_id"><i>FK</i> user_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="event_code"><i>FK</i> event_code</td><td align="left">VARCHAR(20)</td></tr>
+            <tr><td align="left" port="purchased_card_id"><i>FK</i> purchased_card_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="ready_manager_id"><i>FK</i> ready_manager_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="delivered_manager_id"><i>FK</i> delivered_manager_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    TESSERA_ACQUISTATA -- RIFERITA_A [xlabel="(1,1)"];
-    RIFERITA_A -- TESSERA [xlabel="(0,N)"];
+    product [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2f855a" colspan="2"><font color="white"><b>product</b></font></td></tr>
+            <tr><td align="left" port="product_id"><b>PK</b> product_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">name</td><td align="left">VARCHAR(100)</td></tr>
+            <tr><td align="left">base_price</td><td align="left">DECIMAL(8,2)</td></tr>
+            <tr><td align="left">available_quantity</td><td align="left">INT</td></tr>
+            <tr><td align="left">new_until</td><td align="left">DATE</td></tr>
+            <tr><td align="left">image_path</td><td align="left">VARCHAR(255)</td></tr>
+            <tr><td align="left" port="manager_id"><i>FK</i> manager_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    UTENTE -- EFFETTUA_ORDINE [xlabel="(0,N)"];
-    EFFETTUA_ORDINE -- ORDINE [xlabel="(0,1)"];
+    refill [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2f855a" colspan="2"><font color="white"><b>refill</b></font></td></tr>
+            <tr><td align="left" port="refill_id"><b>PK</b> refill_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">quantity</td><td align="left">INT</td></tr>
+            <tr><td align="left">created_at</td><td align="left">DATETIME</td></tr>
+            <tr><td align="left" port="manager_id"><i>FK</i> manager_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="product_id"><i>FK</i> product_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    // Ordine - Evento / Tessera / Gestore
-    ORDINE -- USA_EVENTO [xlabel="(0,1)"];
-    USA_EVENTO -- EVENTO [xlabel="(0,N)"];
+    category [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2f855a" colspan="2"><font color="white"><b>category</b></font></td></tr>
+            <tr><td align="left" port="category_id"><b>PK</b> category_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">name</td><td align="left">VARCHAR(50) UQ</td></tr>
+        </table>
+    >];
 
-    ORDINE -- USA_TESSERA [xlabel="(0,1)"];
-    USA_TESSERA -- TESSERA_ACQUISTATA [xlabel="(0,N)"];
+    discount [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2f855a" colspan="2"><font color="white"><b>discount</b></font></td></tr>
+            <tr><td align="left" port="discount_id"><b>PK</b> discount_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">percentage</td><td align="left">DECIMAL(5,2)</td></tr>
+            <tr><td align="left">start_date</td><td align="left">DATE</td></tr>
+            <tr><td align="left">end_date</td><td align="left">DATE</td></tr>
+            <tr><td align="left" port="product_id"><i>FK</i> product_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="manager_id"><i>FK</i> manager_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    GESTORE -- GESTISCE_ORDINE [xlabel="(0,N)"];
-    GESTISCE_ORDINE -- ORDINE [xlabel="(1,1)"];
+    menu [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#2f855a" colspan="2"><font color="white"><b>menu</b></font></td></tr>
+            <tr><td align="left" port="menu_id"><b>PK</b> menu_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">name</td><td align="left">VARCHAR(100)</td></tr>
+            <tr><td align="left">menu_price</td><td align="left">DECIMAL(8,2)</td></tr>
+        </table>
+    >];
 
-    // Ordine - Prodotto / Menu (N:M)
-    ORDINE -- CONTIENE_PROD [xlabel="(0,N)"];
-    CONTIENE_PROD -- PRODOTTO [xlabel="(0,N)"];
+    // ==================== JUNCTION TABLES (N:M) ====================
 
-    ORDINE -- CONTIENE_MENU [xlabel="(0,N)"];
-    CONTIENE_MENU -- MENU [xlabel="(0,N)"];
+    order_product [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#6b46c1" colspan="2"><font color="white"><b>order_product</b></font></td></tr>
+            <tr><td align="left" port="order_id"><b>PK,FK</b> order_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="product_id"><b>PK,FK</b> product_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">qty</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    // Menu - Prodotto (N:M)
-    MENU -- COMPOSTO_DA [xlabel="(1,N)"];
-    COMPOSTO_DA -- PRODOTTO [xlabel="(0,N)"];
+    order_menu [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#6b46c1" colspan="2"><font color="white"><b>order_menu</b></font></td></tr>
+            <tr><td align="left" port="order_id"><b>PK,FK</b> order_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="menu_id"><b>PK,FK</b> menu_id</td><td align="left">INT</td></tr>
+            <tr><td align="left">qty</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    // Prodotto - Categoria (N:M)
-    PRODOTTO -- APPARTIENE_A [xlabel="(0,N)"];
-    APPARTIENE_A -- CATEGORIA [xlabel="(0,N)"];
+    menu_product [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#6b46c1" colspan="2"><font color="white"><b>menu_product</b></font></td></tr>
+            <tr><td align="left" port="menu_id"><b>PK,FK</b> menu_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="product_id"><b>PK,FK</b> product_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    // Sconto
-    PRODOTTO -- HA_SCONTO [xlabel="(0,N)"];
-    HA_SCONTO -- SCONTO [xlabel="(1,1)"];
+    product_category [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#6b46c1" colspan="2"><font color="white"><b>product_category</b></font></td></tr>
+            <tr><td align="left" port="product_id"><b>PK,FK</b> product_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="category_id"><b>PK,FK</b> category_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    GESTORE -- CREA_SCONTO [xlabel="(0,N)"];
-    CREA_SCONTO -- SCONTO [xlabel="(1,1)"];
+    card_product [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+            <tr><td bgcolor="#6b46c1" colspan="2"><font color="white"><b>card_product</b></font></td></tr>
+            <tr><td align="left" port="card_id"><b>PK,FK</b> card_id</td><td align="left">INT</td></tr>
+            <tr><td align="left" port="product_id"><b>PK,FK</b> product_id</td><td align="left">INT</td></tr>
+        </table>
+    >];
 
-    // NUOVE RELAZIONI TRA GESTORE E PRODOTTO
-    // 1. Aggiunge (1:N) -> un gestore aggiunge N prodotti, un prodotto è aggiunto da 1 gestore
-    GESTORE -- AGGIUNGE_PROD [xlabel="(0,N)"];
-    AGGIUNGE_PROD -- PRODOTTO [xlabel="(1,1)"];
+    // ==================== RELATIONSHIPS ====================
 
-    // 2. Refill (N:M con attributi quantita e data_ora) -> un gestore fa N refill, un prodotto riceve N refill
-    GESTORE -- REFILL [xlabel="(0,N)"];
-    REFILL -- PRODOTTO [xlabel="(0,N)"];
+    // User & Manager -> Main entities
+    event:user_id -> user:user_id;
+    top_up:user_id -> user:user_id;
+    purchased_card:user_id -> user:user_id;
+    purchased_card:card_id -> card:card_id;
+
+    // Order relations
+    order:user_id -> user:user_id;
+    order:event_code -> event:code;
+    order:purchased_card_id -> purchased_card:purchased_card_id;
+    order:ready_manager_id -> manager:manager_id [color="#c53030", xlabel="ready"];
+    order:delivered_manager_id -> manager:manager_id [color="#2b6cb0", xlabel="delivered"];
+
+    // Product, Refill, Discount relations
+    product:manager_id -> manager:manager_id;
+    refill:manager_id -> manager:manager_id;
+    refill:product_id -> product:product_id;
+    discount:product_id -> product:product_id;
+    discount:manager_id -> manager:manager_id;
+
+    // Junction tables (N:M)
+    order_product:order_id -> order:order_id;
+    order_product:product_id -> product:product_id;
+
+    order_menu:order_id -> order:order_id;
+    order_menu:menu_id -> menu:menu_id;
+
+    menu_product:menu_id -> menu:menu_id;
+    menu_product:product_id -> product:product_id;
+
+    product_category:product_id -> product:product_id;
+    product_category:category_id -> category:category_id;
+
+    card_product:card_id -> card:card_id;
+    card_product:product_id -> product:product_id;
 }

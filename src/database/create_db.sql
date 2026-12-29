@@ -181,3 +181,13 @@ CREATE TABLE product_category (
     FOREIGN KEY (category_id) REFERENCES category(category_id)
         ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+CREATE TABLE card_product (
+    card_id INT NOT NULL,
+    product_id INT NOT NULL,
+    PRIMARY KEY (card_id, product_id),
+    FOREIGN KEY (card_id) REFERENCES card(card_id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES product(product_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
