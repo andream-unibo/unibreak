@@ -34,13 +34,13 @@ export function adaptCompleteProducts(rows) {
 }
 
 export async function loadCompleteProducts() {
-    const data = await apiRequest('products/complete');
+    const data = await apiRequest('manager/products/complete');
     return adaptCompleteProducts(data);
 }
 
 export async function updateProductQuantity(id, quantity) {
     const data = await apiRequest(
-        `products/${id}/quantity/${quantity}`,
+        `manager/products/${id}/quantity/${quantity}`,
         { method: 'PATCH' }
     );
     changes.value++;
@@ -69,7 +69,7 @@ export async function createProduct(product) {
         formData.append('categories[]', catId);
     });
 
-    const response = await fetch('/api/products', {
+    const response = await fetch('/api/manager/products', {
         method: 'POST',
         body: formData
     });
@@ -84,7 +84,7 @@ export async function createProduct(product) {
 }
 
 export async function createDiscount(discount) {
-    const data = await apiRequest('products/discounts', {
+    const data = await apiRequest('manager/products/discounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(discount)
@@ -118,21 +118,21 @@ export async function loadMyEvents() {
 }
 
 export async function loadPreparingOrders() {
-    return await apiRequest('orders/preparing');
+    return await apiRequest('manager/orders/preparing');
 }
 
 export async function loadReadyOrders() {
-    return await apiRequest('orders/ready');
+    return await apiRequest('manager/orders/ready');
 }
 
 export async function markOrderReady(orderId) {
-    const data = await apiRequest(`orders/${orderId}/ready`, { method: 'PATCH' });
+    const data = await apiRequest(`manager/orders/${orderId}/ready`, { method: 'PATCH' });
     changes.value++;
     return data;
 }
 
 export async function markOrderDelivered(orderId) {
-    const data = await apiRequest(`orders/${orderId}/delivered`, { method: 'PATCH' });
+    const data = await apiRequest(`manager/orders/${orderId}/delivered`, { method: 'PATCH' });
     changes.value++;
     return data;
 }

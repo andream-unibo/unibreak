@@ -56,6 +56,7 @@ try {
 
     $router->get('categories', fn() => $categoryController->getCategories());
     $router->get('products', fn() => $productController->getProducts());
+    $router->get('products/new', fn() => $productController->getNew());
     $router->get('menus', fn() => $menuController->getMenus());
 
     $router->get('orders', function () use ($orderController) {
@@ -70,7 +71,7 @@ try {
     $router->post('orders', fn() => $orderController->createOrder());
 
     $router->post('login', fn() => $authController->login());
-    $router->post('admin/login', fn() => $authController->adminLogin());
+    $router->post('manager/login', fn() => $authController->managerLogin());
     $router->post('logout', fn() => $authController->logout());
     $router->get('me', fn() => $authController->me());
 
@@ -86,20 +87,19 @@ try {
     $router->post('cards/(\d+)/purchase', fn(int $id) => $cardController->purchaseCard($id));
     $router->post('cards/(\d+)/use', fn(int $id) => $cardController->useStamp($id));
 
-    $router->post('products', fn() => $productController->create());
-    $router->get('products/all', fn() => $productController->getAll());
-    $router->get('products/complete', fn() => $productController->getAllComplete());
-    $router->get('products/new', fn() => $productController->getNew());
-    $router->post('products/discounts', fn() => $productController->createDiscount());
+    $router->post('manager/products', fn() => $productController->create());
+    $router->get('manager/products/all', fn() => $productController->getAll());
+    $router->get('manager/products/complete', fn() => $productController->getAllComplete());
+    $router->post('manager/products/discounts', fn() => $productController->createDiscount());
     $router->patch(
-        'products/(\d+)/quantity/(\d+)',
+        'manager/products/(\d+)/quantity/(\d+)',
         fn(int $id, int $delta) => $productController->increment($id, $delta)
     );
 
-    $router->get('orders/preparing', fn() => $orderController->getPreparing());
-    $router->get('orders/ready', fn() => $orderController->getReady());
-    $router->patch('orders/(\d+)/ready', fn(int $id) => $orderController->markAsReady($id));
-    $router->patch('orders/(\d+)/delivered', fn(int $id) => $orderController->markAsDelivered($id));
+    $router->get('manager/orders/preparing', fn() => $orderController->getPreparing());
+    $router->get('manager/orders/ready', fn() => $orderController->getReady());
+    $router->patch('manager/orders/(\d+)/ready', fn(int $id) => $orderController->markAsReady($id));
+    $router->patch('manager/orders/(\d+)/delivered', fn(int $id) => $orderController->markAsDelivered($id));
 
     $router->dispatch($method, $resource);
 } catch (mysqli_sql_exception $e) {

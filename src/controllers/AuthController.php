@@ -39,7 +39,7 @@ class AuthController
         ], 200);
     }
 
-    public function adminLogin()
+    public function managerLogin()
     {
         $input = json_decode(file_get_contents('php://input'), true);
 

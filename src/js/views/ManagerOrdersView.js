@@ -67,23 +67,24 @@ export const ManagerOrdersView = {
             }
         }
     },
-    template: `
-        <div class="max-w-[720px] mx-auto px-4 py-5 font-sans text-[#1f1b24] bg-[#f8f7fa] min-h-screen">
+    template: /*html*/ `
+        <div class="w-full font-sans text-ink">
   <div
     v-if="error"
-    class="bg-[#fdf2f4] text-[#8c2d3e] border border-[#f0c9d1] rounded-xl px-4 py-3 mb-5 text-sm font-medium"
+    class="bg-surface text-danger border border-danger rounded-xl px-4 py-2.5 mb-4 text-sm font-medium"
   >
     {{ error }}
   </div>
 
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
   <!-- LIST 1: Orders ready for pickup -->
-  <section class="mb-7">
-    <h2 class="text-xl font-bold text-[#1f1b24] mb-3 tracking-tight">
+  <section>
+    <h2 class="text-xl font-bold text-ink mb-3 tracking-tight">
       Da consegnare ({{ readyOrders.length }})
     </h2>
     <p
       v-if="!loading && readyOrders.length === 0"
-      class="bg-white border border-dashed border-[#d3c7e3] rounded-xl p-5 text-center text-[#6c6478] text-sm m-0"
+      class="bg-white border border-dashed border-border rounded-xl p-5 text-center text-muted text-sm m-0"
     >
       Nessun ordine in attesa di consegna.
     </p>
@@ -92,17 +93,17 @@ export const ManagerOrdersView = {
       <div
         v-for="order in readyOrders"
         :key="'ready-' + order.order_id"
-        class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-[#f6f2fc] border border-[#cbbbe0] border-l-4 border-l-[#4c3575] rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:shadow-[0_4px_12px_rgba(76,53,117,0.06)]"
+        class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-surface border border-border border-l-4 border-l-primary rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:shadow-[0_4px_12px_rgba(76,53,117,0.06)]"
       >
         <div class="flex-1 min-w-0">
-          <div class="flex flex-wrap items-center gap-1.5 mb-2 text-base text-[#1f1b24]">
-            <strong class="font-bold text-[#3a265c]">#{{ order.order_id }}</strong>
-            <span v-if="order.pickup_name" class="font-medium text-[#4a4256]">
+          <div class="flex flex-wrap items-center gap-1.5 mb-2 text-base text-ink">
+            <strong class="font-bold text-primary">#{{ order.order_id }}</strong>
+            <span v-if="order.pickup_name" class="font-medium text-ink">
               – {{ order.pickup_name }}
             </span>
             <span
               v-if="order.pickup_time"
-              class="sm:ml-auto text-[13px] font-semibold text-[#4c3575] bg-[#ebe4f5] px-2.5 py-[3px] rounded-full whitespace-nowrap"
+              class="sm:ml-auto text-[13px] font-semibold text-primary bg-surface px-2.5 py-[3px] rounded-full whitespace-nowrap"
             >
               🕒 {{ order.pickup_time }}
             </span>
@@ -111,7 +112,7 @@ export const ManagerOrdersView = {
             <li
               v-for="p in order.products"
               :key="p.product_id"
-              class="text-[15px] text-[#4a4256] leading-snug"
+              class="text-[15px] text-ink leading-snug"
             >
               {{ p.quantity }}× {{ p.name }}
             </li>
@@ -119,7 +120,7 @@ export const ManagerOrdersView = {
         </div>
 
         <button
-          class="w-full sm:w-auto min-w-[132px] bg-[#4c3575] hover:bg-[#3a265c] active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-white border-0 rounded-[10px] py-3.5 sm:py-3 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
+          class="w-full sm:w-auto min-w-[132px] bg-primary hover:bg-primary active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-white border-0 rounded-[10px] py-3.5 sm:py-3 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
           :disabled="inProgress === order.order_id"
           @click="deliver(order)"
         >
@@ -131,12 +132,12 @@ export const ManagerOrdersView = {
 
   <!-- LIST 2: Orders in preparation -->
   <section class="mb-7">
-    <h2 class="text-xl font-bold text-[#1f1b24] mb-3 tracking-tight">
+    <h2 class="text-xl font-bold text-ink mb-3 tracking-tight">
       Da fare ({{ preparingOrders.length }})
     </h2>
     <p
       v-if="!loading && preparingOrders.length === 0"
-      class="bg-white border border-dashed border-[#d3c7e3] rounded-xl p-5 text-center text-[#6c6478] text-sm m-0"
+      class="bg-white border border-dashed border-border rounded-xl p-5 text-center text-muted text-sm m-0"
     >
       Nessun ordine da preparare.
     </p>
@@ -145,17 +146,17 @@ export const ManagerOrdersView = {
       <div
         v-for="order in preparingOrders"
         :key="'preparing-' + order.order_id"
-        class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white border border-[#e2dce9] border-l-4 border-l-[#8c70b8] rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:border-[#cbbbe0] hover:shadow-[0_4px_12px_rgba(76,53,117,0.06)]"
+        class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white border border-border border-l-4 border-l-[#8c70b8] rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:border-border hover:shadow-md"
       >
         <div class="flex-1 min-w-0">
-          <div class="flex flex-wrap items-center gap-1.5 mb-2 text-base text-[#1f1b24]">
-            <strong class="font-bold text-[#3a265c]">#{{ order.order_id }}</strong>
-            <span v-if="order.pickup_name" class="font-medium text-[#4a4256]">
+          <div class="flex flex-wrap items-center gap-1.5 mb-2 text-base text-ink">
+            <strong class="font-bold text-primary">#{{ order.order_id }}</strong>
+            <span v-if="order.pickup_name" class="font-medium text-ink">
               – {{ order.pickup_name }}
             </span>
             <span
               v-if="order.pickup_time"
-              class="sm:ml-auto text-[13px] font-semibold text-[#4c3575] bg-[#ebe4f5] px-2.5 py-[3px] rounded-full whitespace-nowrap"
+              class="sm:ml-auto text-[13px] font-semibold text-primary bg-surface px-2.5 py-[3px] rounded-full whitespace-nowrap"
             >
               🕒 {{ order.pickup_time }}
             </span>
@@ -164,7 +165,7 @@ export const ManagerOrdersView = {
             <li
               v-for="p in order.products"
               :key="p.product_id"
-              class="text-[15px] text-[#4a4256] leading-snug"
+              class="text-[15px] text-ink leading-snug"
             >
               {{ p.quantity }}× {{ p.name }}
             </li>
@@ -172,7 +173,7 @@ export const ManagerOrdersView = {
         </div>
 
         <button
-          class="w-full sm:w-auto min-w-[132px] bg-white hover:bg-[#f3effa] active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-[#4c3575] border-[1.5px] border-[#4c3575] rounded-[10px] py-3.5 sm:py-3 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
+          class="w-full sm:w-auto min-w-[132px] bg-white hover:bg-[#f3effa] active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-primary border-[1.5px] border-primary rounded-[10px] py-3.5 sm:py-3 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
           :disabled="inProgress === order.order_id"
           @click="markReady(order)"
         >
@@ -181,6 +182,7 @@ export const ManagerOrdersView = {
       </div>
     </div>
   </section>
+  </div>
 </div>
     `
 };
