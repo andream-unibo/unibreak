@@ -43,6 +43,41 @@ class OrderController
         }
     }
 
+    public function createOrderFromCard(int $managerId): void
+    {
+        try {
+            $input = json_decode(file_get_contents('php://input'), true);
+
+            if (!$input) {
+                ResponseHelper::json(['error' => 'Invalid JSON payload'], 400);
+                return;
+            }
+
+            $purchasedCardId = (int) ($input['purchased_card_id'] ?? 0);
+            $qty = (int) ($input['qty'] ?? 0);
+
+            if ($purchasedCardId < 1 || $qty < 1) {
+                ResponseHelper::json(['error' => 'Valid purchased_card_id and qty are required'], 400);
+                return;
+            }
+
+            $orderId = $this->orderRepository->createOrderFromCard($purchasedCardId, $qty, $managerId);
+
+            ResponseHelper::json([
+                'message'           => 'Order from card created successfully',
+                'order_id'          => $orderId,
+                'purchased_card_id' => $purchasedCardId,
+                'qty'               => $qty,
+                'status'            => 'delivered',
+                'manager_id'        => $managerId,
+            ], 201);
+        } catch (Throwable $e) {
+            $code = $e->getCode();
+            $status = in_array($code, [400, 403, 404], true) ? $code : 500;
+            ResponseHelper::json(['error' => $e->getMessage()], $status);
+        }
+    }
+
     public function getUserOrders(int $userId): void
     {
         try {
@@ -60,35 +95,37 @@ class OrderController
         }
     }
 
-    public function markAsReady(int $orderId): void
+    public function markAsReady(int $orderId, int $managerId): void
     {
         if (!$this->orderRepository->exists($orderId)) {
             ResponseHelper::error('Order not found', 404);
             return;
         }
 
-        $this->orderRepository->markAsReady($orderId);
+        $this->orderRepository->markAsReady($orderId, $managerId);
 
         ResponseHelper::json([
-            'message'  => "Order updated to 'ready'",
-            'order_id' => $orderId,
-            'status'   => 'ready',
+            'message'    => "Order updated to 'ready'",
+            'order_id'   => $orderId,
+            'status'     => 'ready',
+            'manager_id' => $managerId,
         ], 200);
     }
 
-    public function markAsDelivered(int $orderId): void
+    public function markAsDelivered(int $orderId, int $managerId): void
     {
         if (!$this->orderRepository->exists($orderId)) {
             ResponseHelper::error('Order not found', 404);
             return;
         }
 
-        $this->orderRepository->markAsDelivered($orderId);
+        $this->orderRepository->markAsDelivered($orderId, $managerId);
 
         ResponseHelper::json([
-            'message'  => "Order updated to 'delivered'",
-            'order_id' => $orderId,
-            'status'   => 'delivered',
+            'message'    => "Order updated to 'delivered'",
+            'order_id'   => $orderId,
+            'status'     => 'delivered',
+            'manager_id' => $managerId,
         ], 200);
     }
 

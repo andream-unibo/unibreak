@@ -68,11 +68,14 @@ class CardRepository
         return (int) $this->db->insert_id;
     }
 
-    public function getPurchasedCardById(int $purchasedCardId): ?array
+    public function getPurchasedCardById(int $purchasedCardId, bool $forUpdate = false): ?array
     {
         $sql = "SELECT purchased_card_id, remaining_stamps, user_id, card_id
                 FROM purchased_card
                 WHERE purchased_card_id = ?";
+        if ($forUpdate) {
+            $sql .= " FOR UPDATE";
+        }
 
         $stmt = $this->db->prepare($sql);
         $stmt->bind_param('i', $purchasedCardId);
@@ -82,14 +85,32 @@ class CardRepository
         return $card ?: null;
     }
 
-    public function useStamp(int $purchasedCardId): bool
+    public function getCardProducts(int $cardId): array
     {
-        $sql = "UPDATE purchased_card
-                SET remaining_stamps = remaining_stamps - 1
-                WHERE purchased_card_id = ? AND remaining_stamps > 0";
+        $sql = "SELECT product_id
+                FROM card_product
+                WHERE card_id = ?";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('i', $purchasedCardId);
+        $stmt->bind_param('i', $cardId);
+        $stmt->execute();
+
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function useStamp(int $purchasedCardId): bool
+    {
+        return $this->useStamps($purchasedCardId, 1);
+    }
+
+    public function useStamps(int $purchasedCardId, int $qty): bool
+    {
+        $sql = "UPDATE purchased_card
+                SET remaining_stamps = remaining_stamps - ?
+                WHERE purchased_card_id = ? AND remaining_stamps >= ?";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bind_param('iii', $qty, $purchasedCardId, $qty);
         $stmt->execute();
 
         return $stmt->affected_rows > 0;

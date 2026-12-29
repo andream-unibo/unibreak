@@ -69,6 +69,12 @@ INSERT INTO card (name, description, price, stamp_count, image_path) VALUES
 ('Tessera Caffè 10', 'Prepagata da 10 caffè espresso', 10.00, 10, '/img/cards/caffe.png'),
 ('Tessera Colazioni 5', 'Prepagata per 5 colazioni complete (cappuccino + brioche)', 12.00, 5, '/img/cards/colazione.png');
 
+-- 11b. Card - Product (N:M)
+INSERT INTO card_product (card_id, product_id) VALUES
+(1, 1),
+(2, 2),
+(2, 3);
+
 -- 12. Purchased Cards
 INSERT INTO purchased_card (remaining_stamps, purchased_at, user_id, card_id) VALUES
 (8, '2026-12-01 08:30:00', 1, 1),

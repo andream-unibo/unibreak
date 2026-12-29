@@ -68,6 +68,14 @@ try {
         $orderController->getUserOrders($userId);
     });
     $router->post('orders', fn() => $orderController->createOrder());
+    $router->post('orders/from-card', function () use ($orderController) {
+        $managerId = (int) ($_SESSION['manager_id'] ?? 0);
+        if ($managerId <= 0) {
+            ResponseHelper::error('Unauthorized', 401);
+            return;
+        }
+        $orderController->createOrderFromCard($managerId);
+    });
 
     $router->post('login', fn() => $authController->login());
     $router->post('admin/login', fn() => $authController->adminLogin());
@@ -98,9 +106,24 @@ try {
 
     $router->get('orders/preparing', fn() => $orderController->getPreparing());
     $router->get('orders/ready', fn() => $orderController->getReady());
-    $router->patch('orders/(\d+)/ready', fn(int $id) => $orderController->markAsReady($id));
-    $router->patch('orders/(\d+)/delivered', fn(int $id) => $orderController->markAsDelivered($id));
+    $router->patch('orders/(\d+)/ready', function (int $id) use ($orderController) {
+        $managerId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($managerId <= 0) {
+            ResponseHelper::error('Unauthorized', 401);
+            return;
+        }
+        $orderController->markAsReady($id, $managerId);
+    });
 
+    $router->patch('orders/(\d+)/delivered', function (int $id) use ($orderController) {
+        $managerId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($managerId <= 0) {
+            ResponseHelper::error('Unauthorized', 401);
+            return;
+        }
+        $orderController->markAsDelivered($id, $managerId);
+    });
+    
     $router->dispatch($method, $resource);
 } catch (mysqli_sql_exception $e) {
     if ($e->getCode() === 1062) {
