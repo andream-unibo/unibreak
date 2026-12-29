@@ -146,7 +146,7 @@ export const ManagerOrdersView = {
       <div
         v-for="order in preparingOrders"
         :key="'preparing-' + order.order_id"
-        class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white border border-border border-l-4 border-l-[#8c70b8] rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:border-border hover:shadow-md"
+        class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white border border-border border-l-4 border-l-primary rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:border-border hover:shadow-md"
       >
         <div class="flex-1 min-w-0">
           <div class="flex flex-wrap items-center gap-1.5 mb-2 text-base text-ink">
@@ -173,7 +173,7 @@ export const ManagerOrdersView = {
         </div>
 
         <button
-          class="w-full sm:w-auto min-w-[132px] bg-white hover:bg-[#f3effa] active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-primary border-[1.5px] border-primary rounded-[10px] py-3.5 sm:py-3 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
+          class="w-full sm:w-auto min-w-[132px] bg-white hover:bg-surface active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-primary border-[1.5px] border-primary rounded-[10px] py-3.5 sm:py-3 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
           :disabled="inProgress === order.order_id"
           @click="markReady(order)"
         >
