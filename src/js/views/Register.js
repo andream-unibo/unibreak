@@ -1,6 +1,9 @@
 import { register, login } from '../auth.js';
+import CardFields from '../components/CardFields.js';
 
 export const Register = {
+    components: { CardFields },
+
     data() {
         return {
             nome: '',
@@ -8,6 +11,9 @@ export const Register = {
             university_email: '',
             password: '',
             role: 'student',
+            card_number: '',
+            card_expiry: '',
+            card_cvv: '',
             submitting: false,
             error: ''
         };
@@ -16,16 +22,39 @@ export const Register = {
     methods: {
         async submit() {
             this.error = '';
+
+            const cleanCard = this.card_number.replace(/\D/g, '');
+            const cvvDigits = this.card_cvv.replace(/\D/g, '');
+
+            if (cleanCard.length < 16) {
+                this.error = 'Inserisci un numero di carta valido (16 cifre).';
+                return;
+            }
+            if (!/^\d{2}\/\d{2}$/.test(this.card_expiry)) {
+                this.error = 'Inserisci la scadenza nel formato MM/AA.';
+                return;
+            }
+            if (cvvDigits.length < 3) {
+                this.error = 'Inserisci un codice CVV valido (3 cifre).';
+                return;
+            }
+
             this.submitting = true;
             try {
+                const last4 = cleanCard.slice(-4);
                 await register({
                     first_name: this.nome,
                     last_name: this.cognome,
                     university_email: this.university_email,
                     password: this.password,
-                    role: this.role
+                    role: this.role,
+                    card_last4: last4
                 });
-                await login(this.university_email, this.password);
+                const user = await login(this.university_email, this.password);
+                if (user?.user_id) {
+                    localStorage.setItem(`saved_card_${user.user_id}`, last4);
+                }
+
                 const redirect = sessionStorage.getItem('redirectAfterLogin') || '/';
                 sessionStorage.removeItem('redirectAfterLogin');
                 await this.$router.push(redirect);
@@ -143,6 +172,17 @@ export const Register = {
                             </button>
                         </div>
                     </fieldset>
+
+                    <!-- Carta di pagamento per ricariche e ordini -->
+                    <div class="pt-3 border-t border-border space-y-3">
+                        <p class="text-xs font-semibold text-ink">Carta di pagamento</p>
+                        <CardFields
+                            required
+                            v-model:number="card_number"
+                            v-model:expiry="card_expiry"
+                            v-model:cvv="card_cvv"
+                        />
+                    </div>
                 </div>
 
                 <p v-if="error" role="alert" class="text-sm font-semibold text-danger">{{ error }}</p>

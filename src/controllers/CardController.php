@@ -24,7 +24,7 @@ class CardController
         $cards = $this->cardRepository->getUserCards((int) $_SESSION['user_id']);
         return ResponseHelper::json($cards, 200);
     }
-
+    
     public function purchaseCard(int $cardId)
     {
         if (empty($_SESSION['user_id'])) {
@@ -36,15 +36,21 @@ class CardController
             return ResponseHelper::error('Card not found', 404);
         }
 
-        $purchasedId = $this->cardRepository->purchaseCard(
+        $result = $this->cardRepository->purchaseCard(
             (int) $_SESSION['user_id'],
             $cardId,
-            (int) $card['stamp_count']
+            (int) $card['stamp_count'],
+            (float) $card['price']
         );
+
+        if (!$result) {
+            return ResponseHelper::error('Saldo insufficiente', 400);
+        }
 
         return ResponseHelper::json([
             'message'           => 'Card purchased successfully',
-            'purchased_card_id' => $purchasedId,
+            'purchased_card_id' => $result['purchased_card_id'],
+            'account_balance'   => $result['account_balance'],
         ], 201);
     }
 

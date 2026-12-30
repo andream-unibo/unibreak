@@ -68,27 +68,25 @@ export const Login = {
                         <p class="text-xs text-muted mt-0.5">Qui trovi gli avvisi e le novità del bar.</p>
                     </div>
                 </div>
-
-                <!-- Card pulsanti Login -->
-                <div class="rounded-2xl border border-border bg-white p-4 space-y-2.5">
-                    <button
-                        type="button"
-                        @click="setMode('event')"
-                        class="w-full py-3 px-4 rounded-xl bg-primary hover:bg-[#462d61] text-white text-sm font-semibold transition"
-                    >
-                        Login evento
-                    </button>
-
+                
+               <!-- Card pulsanti Login -->
+                <div class="rounded-2xl border border-[#e5e0ec] bg-white p-4 space-y-2.5">
                     <button
                         type="button"
                         @click="setMode('normal')"
-                        class="w-full py-3 px-4 rounded-xl border border-border bg-white hover:bg-[#f2ecf8] hover:border-primary text-ink text-sm font-semibold transition"
+                        class="w-full py-3 px-4 rounded-xl bg-[#5b3e7a] hover:bg-[#462d61] text-white text-sm font-semibold transition"
                     >
                         Login normale
                     </button>
-                </div>
 
-                <hr class="border-border" />
+                    <button
+                        type="button"
+                        @click="setMode('event')"
+                        class="w-full py-3 px-4 rounded-xl border border-[#e5e0ec] bg-white hover:bg-[#f2ecf8] hover:border-[#5b3e7a] text-[#1c1921] text-sm font-semibold transition"
+                    >
+                        Login evento
+                    </button>
+                </div>
 
                 <!-- Bottone Registrati -->
                 <router-link

@@ -11,7 +11,7 @@ class CardRepository
 
     public function getAllCards(): array
     {
-        $sql = "SELECT card_id, name, description, stamp_count, image_path
+        $sql = "SELECT card_id, name, description, price, stamp_count, image_path
                 FROM card
                 ORDER BY name";
 
@@ -21,7 +21,7 @@ class CardRepository
 
     public function getCardById(int $cardId): ?array
     {
-        $sql = "SELECT card_id, name, description, stamp_count, image_path
+        $sql = "SELECT card_id, name, description, price, stamp_count, image_path
                 FROM card
                 WHERE card_id = ?";
 
@@ -42,6 +42,7 @@ class CardRepository
                     c.card_id,
                     c.name,
                     c.description,
+                    c.price,
                     c.stamp_count,
                     c.image_path
                 FROM purchased_card pc
@@ -56,16 +57,43 @@ class CardRepository
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function purchaseCard(int $userId, int $cardId, int $stamps): int
+    public function purchaseCard(int $userId, int $cardId, int $stamps, float $price): ?array
     {
-        $sql = "INSERT INTO purchased_card (remaining_stamps, user_id, card_id)
-                VALUES (?, ?, ?)";
+        $this->db->begin_transaction();
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('iii', $stamps, $userId, $cardId);
-        $stmt->execute();
+        try {
+            // 1. Controlla saldo utente con lock
+            $stmt = $this->db->prepare("SELECT account_balance FROM user WHERE user_id = ? FOR UPDATE");
+            $stmt->bind_param('i', $userId);
+            $stmt->execute();
+            $user = $stmt->get_result()->fetch_assoc();
 
-        return (int) $this->db->insert_id;
+            if (!$user || (float) $user['account_balance'] < $price) {
+                $this->db->rollback();
+                return null;
+            }
+
+            // 2. Scala il saldo
+            $stmt = $this->db->prepare("UPDATE user SET account_balance = account_balance - ? WHERE user_id = ?");
+            $stmt->bind_param('di', $price, $userId);
+            $stmt->execute();
+
+            // 3. Crea la tessera acquistata
+            $stmt = $this->db->prepare("INSERT INTO purchased_card (remaining_stamps, user_id, card_id) VALUES (?, ?, ?)");
+            $stmt->bind_param('iii', $stamps, $userId, $cardId);
+            $stmt->execute();
+            $purchasedId = (int) $this->db->insert_id;
+
+            $this->db->commit();
+
+            return [
+                'purchased_card_id' => $purchasedId,
+                'account_balance'   => round((float) $user['account_balance'] - $price, 2),
+            ];
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
     }
 
     public function getPurchasedCardById(int $purchasedCardId, bool $forUpdate = false): ?array

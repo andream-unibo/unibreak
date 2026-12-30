@@ -1,6 +1,10 @@
 import { router } from './router.js';
 import { auth, restoreSession, logout } from './auth.js';
 
+const savedTheme = localStorage.getItem('theme') || 'light';
+document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+document.documentElement.dataset.theme = savedTheme;
+
 try { await restoreSession(); } catch (e) { console.error(e); }
 
 const app = Vue.createApp({

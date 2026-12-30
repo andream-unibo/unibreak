@@ -1,0 +1,50 @@
+/* MODALITÀ SCURA */
+html.dark body {
+    background-color: #121016 !important;
+    color: #f3f1f7 !important;
+}
+
+html.dark #app,
+html.dark .bg-white,
+html.dark [class*="bg-white/"] {
+    background-color: #1b1822 !important;
+}
+
+html.dark .bg-surface,
+html.dark .bg-\[\#f8f7fa\] {
+    background-color: #24202e !important;
+}
+
+html.dark .bg-\[\#f2ecf8\] {
+    background-color: #2d243d !important;
+}
+
+html.dark .text-ink,
+html.dark .text-\[\#1c1921\] {
+    color: #f3f1f7 !important;
+}
+
+html.dark .text-muted,
+html.dark .text-\[\#6e6878\] {
+    color: #a79fb5 !important;
+}
+
+html.dark .text-primary,
+html.dark .text-\[\#5b3e7a\] {
+    color: #b794e0 !important;
+}
+
+html.dark #app,
+html.dark .border-border,
+html.dark .sm\:border-border,
+html.dark .border-\[\#e5e0ec\] {
+    border-color: #322c3f !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+    background-color: #24202e !important;
+    color: #f3f1f7 !important;
+    border-color: #3a3347 !important;
+}

@@ -1,6 +1,9 @@
 import { formatPrice } from '../utils.js';
+import CardFields from './CardFields.js';
 
 export default {
+    components: { CardFields },
+
     props: {
         total: { type: Number, required: true },
         submitting: { type: Boolean, default: false },
@@ -29,18 +32,6 @@ export default {
 
     methods: {
         formatPrice,
-
-        formatCardNumber() {
-            const digits = this.card.number.replace(/\D/g, '').slice(0, 16);
-            this.card.number = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-        },
-
-        formatCardExpiry() {
-            const digits = this.card.expiry.replace(/\D/g, '').slice(0, 4);
-            this.card.expiry = digits.length > 2
-                ? `${digits.slice(0, 2)}/${digits.slice(2)}`
-                : digits;
-        },
 
         handleSubmit() {
             this.localError = null;
@@ -88,72 +79,14 @@ export default {
                 <span class="text-base text-primary">{{ formatPrice(total) }}</span>
             </div>
 
-            <div class="border border-border rounded-2xl p-4 bg-white space-y-4">
-                <div>
-                    <label for="card-holder" class="block text-xs font-semibold text-ink mb-1">
-                        Intestatario della carta
-                    </label>
-                    <input
-                        id="card-holder"
-                        v-model="card.holder"
-                        type="text"
-                        autocomplete="cc-name"
-                        placeholder="Es. Mario Rossi"
-                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                </div>
-
-                <div>
-                    <label for="card-number" class="block text-xs font-semibold text-ink mb-1">
-                        Numero carta
-                    </label>
-                    <input
-                        id="card-number"
-                        v-model="card.number"
-                        @input="formatCardNumber"
-                        type="text"
-                        inputmode="numeric"
-                        autocomplete="cc-number"
-                        maxlength="19"
-                        placeholder="0000 0000 0000 0000"
-                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-border tracking-wider focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="card-expiry" class="block text-xs font-semibold text-ink mb-1">
-                            Scadenza
-                        </label>
-                        <input
-                            id="card-expiry"
-                            v-model="card.expiry"
-                            @input="formatCardExpiry"
-                            type="text"
-                            inputmode="numeric"
-                            autocomplete="cc-exp"
-                            maxlength="5"
-                            placeholder="MM/AA"
-                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
-                        />
-                    </div>
-
-                    <div>
-                        <label for="card-cvv" class="block text-xs font-semibold text-ink mb-1">
-                            CVV
-                        </label>
-                        <input
-                            id="card-cvv"
-                            v-model="card.cvv"
-                            type="password"
-                            inputmode="numeric"
-                            autocomplete="cc-csc"
-                            maxlength="3"
-                            placeholder="123"
-                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
-                        />
-                    </div>
-                </div>
+            <div class="border border-border rounded-2xl p-4 bg-white">
+                <CardFields
+                    show-holder
+                    v-model:holder="card.holder"
+                    v-model:number="card.number"
+                    v-model:expiry="card.expiry"
+                    v-model:cvv="card.cvv"
+                />
             </div>
 
             <p v-if="errorMessage" role="alert" class="text-sm font-semibold text-danger">{{ errorMessage }}</p>
