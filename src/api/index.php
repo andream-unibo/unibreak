@@ -107,7 +107,7 @@ try {
     $router->get('manager/orders/preparing', fn() => $orderController->getPreparing());
     $router->get('manager/orders/ready', fn() => $orderController->getReady());
     $router->patch('manager/orders/(\d+)/ready', function (int $id) use ($orderController) {
-        $managerId = (int) ($_SESSION['user_id'] ?? 0);
+        $managerId = (int) ($_SESSION['manager_id'] ?? 0);
         if ($managerId <= 0) {
             ResponseHelper::error('Unauthorized', 401);
             return;
@@ -115,7 +115,7 @@ try {
         $orderController->markAsReady($id, $managerId);
     });
     $router->patch('manager/orders/(\d+)/delivered', function (int $id) use ($orderController) {
-        $managerId = (int) ($_SESSION['user_id'] ?? 0);
+        $managerId = (int) ($_SESSION['manager_id'] ?? 0);
         if ($managerId <= 0) {
             ResponseHelper::error('Unauthorized', 401);
             return;
