@@ -86,6 +86,8 @@ try {
     $router->get('users', fn() => $userController->getUsers());
     $router->post('users', fn() => $userController->createUser());
     $router->get('users/(\d+)', fn(int $id) => $userController->getUser($id));
+    $router->post('me/recharge', fn() => $userController->rechargeBalance());
+    $router->post('me/profile-image', fn() => $userController->uploadProfileImage());
 
     $router->post('events', fn() => $eventController->createEvent());
     $router->get('events', fn() => $eventController->getMyEvents());

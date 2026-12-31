@@ -102,4 +102,43 @@ class UserRepository
         $manager = $stmt->get_result()->fetch_assoc();
         return $manager ?: null;
     }
+
+    public function rechargeBalance(int $userId, float $amount): ?float
+    {
+        $this->db->begin_transaction();
+
+        try {
+            $stmt = $this->db->prepare("SELECT account_balance FROM user WHERE user_id = ? FOR UPDATE");
+            $stmt->bind_param('i', $userId);
+            $stmt->execute();
+            $user = $stmt->get_result()->fetch_assoc();
+
+            if (!$user) {
+                $this->db->rollback();
+                return null;
+            }
+
+            $stmt = $this->db->prepare("UPDATE user SET account_balance = account_balance + ? WHERE user_id = ?");
+            $stmt->bind_param('di', $amount, $userId);
+            $stmt->execute();
+
+            $newBalance = round((float) $user['account_balance'] + $amount, 2);
+            $this->db->commit();
+
+            return $newBalance;
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+    }
+
+    public function updateProfileImage(int $userId, string $imagePath): bool
+    {
+        $sql = "UPDATE user SET profile_image_path = ? WHERE user_id = ?";
+        $stmt = $this->db->prepare($sql);
+        $stmt->bind_param('si', $imagePath, $userId);
+        $stmt->execute();
+
+        return $stmt->affected_rows >= 0;
+    }
 }

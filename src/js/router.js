@@ -3,6 +3,7 @@ import { auth } from './auth.js';
 import MenuView from './views/MenuView.js?v=3';
 import OrderView from './views/OrderView.js';
 import OrdersHistoryView from './views/OrdersHistoryView.js';
+import { CardsView } from './views/CardsView.js';
 import { Profile } from './views/Profile.js';
 import { Login } from './views/Login.js';
 import { ManagerLogin } from './views/ManagerLogin.js';
@@ -18,6 +19,7 @@ export const router = createRouter({
         { path: '/', component: MenuView },
         { path: '/orders', component: OrderView },
         { path: '/my-orders', component: OrdersHistoryView },
+        { path: '/cards', component: CardsView, meta: { requiresAuth: true } },
         { path: '/products', component: ProductsView, meta: { requiresAuth: true } },
         { path: '/profile', component: Profile, meta: { requiresAuth: true } },
         { path: '/login', component: Login },
@@ -29,7 +31,7 @@ export const router = createRouter({
 });
 
 router.beforeEach(to => {
-    if (auth.user?.role === 'manager' && ['/', '/profile', '/my-orders', '/orders'].includes(to.path)) {
+    if (auth.user?.role === 'manager' && ['/', '/profile', '/cards', '/my-orders', '/orders'].includes(to.path)) {
         return '/manager/orders';
     }
     if (to.meta.requiresManager && auth.user?.role !== 'manager') {

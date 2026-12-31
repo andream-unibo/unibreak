@@ -32,14 +32,25 @@ class OrderController
                 return;
             }
 
-            $orderId = $this->orderRepository->createOrder($input, $products, $menus);
+            if (!empty($_SESSION['user_id'])) {
+                $input['user_id'] = (int) $_SESSION['user_id'];
+            }
 
-            ResponseHelper::json([
+            $result = $this->orderRepository->createOrder($input, $products, $menus);
+
+            $response = [
                 'message'  => 'Order created successfully',
-                'order_id' => $orderId,
-            ], 201);
+                'order_id' => $result['order_id'],
+            ];
+            if ($result['account_balance'] !== null) {
+                $response['account_balance'] = $result['account_balance'];
+            }
+
+            ResponseHelper::json($response, 201);
         } catch (Throwable $e) {
-            ResponseHelper::json(['error' => $e->getMessage()], 500);
+            $code = $e->getCode();
+            $status = in_array($code, [400, 403, 404], true) ? $code : 500;
+            ResponseHelper::json(['error' => $e->getMessage()], $status);
         }
     }
 

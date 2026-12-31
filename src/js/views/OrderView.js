@@ -175,6 +175,10 @@ export default {
                     throw new Error(data.error || 'Errore durante la creazione dell\'ordine');
                 }
 
+                if (data.account_balance !== undefined && this.auth.user) {
+                    this.auth.user.account_balance = Number(data.account_balance);
+                }
+
                 this.confirmedOrder = {
                     id: data.order_id,
                     total,
@@ -198,7 +202,7 @@ export default {
         }
     },
 
-    template:  /*html*/ `
+    template: /*html*/ `
         <section>
             <!-- Stato 1: CONFERMA E SCONTRINO -->
             <OrderReceipt
@@ -413,7 +417,7 @@ export default {
                                     : 'bg-white text-muted border-border hover:bg-surface'
                             ]"
                         >
-                            Carta
+                            {{ auth.user ? 'Conto (' + formatPrice(Number(auth.user.account_balance || 0)) + ')' : 'Carta' }}
                         </button>
                         <button
                             type="button"

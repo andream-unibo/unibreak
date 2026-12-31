@@ -9,11 +9,40 @@ class OrderRepository
         $this->db = $db;
     }
 
-    public function createOrder(array $orderData, array $products = [], array $menus = []): int
+    public function createOrder(array $orderData, array $products = [], array $menus = []): array
     {
         try {
             $this->db->begin_transaction();
 
+            $newBalance = null;
+            $userId = !empty($orderData['user_id']) ? (int) $orderData['user_id'] : null;
+            $totalPrice = (float) ($orderData['total_price'] ?? 0);
+            $paymentMethod = $orderData['payment_method'] ?? '';
+
+            // 1. Se utente registrato paga con carta/conto, controlla e scala il saldo
+            if ($userId !== null && in_array($paymentMethod, ['carta', 'card'], true) && $totalPrice > 0) {
+                $stmt = $this->db->prepare("SELECT account_balance FROM user WHERE user_id = ? FOR UPDATE");
+                $stmt->bind_param('i', $userId);
+                $stmt->execute();
+                $user = $stmt->get_result()->fetch_assoc();
+
+                if (!$user || (float) $user['account_balance'] < $totalPrice) {
+                    throw new RuntimeException('Saldo insufficiente. Ricarica il conto dal profilo.', 400);
+                }
+
+                $stmt = $this->db->prepare("UPDATE user SET account_balance = account_balance - ? WHERE user_id = ?");
+                $stmt->bind_param('di', $totalPrice, $userId);
+                $stmt->execute();
+
+                $newBalance = round((float) $user['account_balance'] - $totalPrice, 2);
+            }
+
+            // 2. Scala la quantità disponibile dei prodotti ordinati
+            if (!empty($products)) {
+                $this->decrementProductStock($products);
+            }
+
+            // 3. Crea l'ordine e le righe collegate
             $orderId = $this->insertOrder($orderData);
 
             if (!empty($products)) {
@@ -25,10 +54,34 @@ class OrderRepository
             }
 
             $this->db->commit();
-            return $orderId;
+
+            return [
+                'order_id'        => $orderId,
+                'account_balance' => $newBalance,
+            ];
         } catch (Throwable $e) {
             $this->db->rollback();
             throw $e;
+        }
+    }
+
+    private function decrementProductStock(array $products): void
+    {
+        $sql = "UPDATE product
+                SET available_quantity = available_quantity - ?
+                WHERE product_id = ? AND available_quantity >= ?";
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($products as $item) {
+            $productId = (int) $item['product_id'];
+            $qty = (int) $item['qty'];
+
+            $stmt->bind_param('iii', $qty, $productId, $qty);
+            $stmt->execute();
+
+            if ($stmt->affected_rows === 0) {
+                throw new RuntimeException('Quantità non sufficiente in magazzino per uno dei prodotti selezionati.', 400);
+            }
         }
     }
 

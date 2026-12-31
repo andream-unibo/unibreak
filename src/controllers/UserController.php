@@ -58,4 +58,77 @@ class UserController
             'user_id' => $userId,
         ], 201);
     }
+
+    public function rechargeBalance()
+    {
+        if (empty($_SESSION['user_id'])) {
+            return ResponseHelper::error('Not authenticated', 401);
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true);
+        $amount = isset($input['amount']) ? (float) $input['amount'] : 0;
+
+        if ($amount <= 0 || $amount > 500) {
+            return ResponseHelper::error('Importo di ricarica non valido (max € 500,00).', 400);
+        }
+
+        $newBalance = $this->userRepository->rechargeBalance((int) $_SESSION['user_id'], $amount);
+        if ($newBalance === null) {
+            return ResponseHelper::error('User not found', 404);
+        }
+
+        return ResponseHelper::json([
+            'message'         => 'Ricarica completata',
+            'account_balance' => $newBalance,
+        ], 200);
+    }
+
+    public function uploadProfileImage()
+    {
+        if (empty($_SESSION['user_id'])) {
+            return ResponseHelper::error('Not authenticated', 401);
+        }
+
+        if (!isset($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
+            return ResponseHelper::error('Nessun file valido caricato.', 400);
+        }
+
+        $file = $_FILES['image'];
+        if ($file['size'] > 2 * 1024 * 1024) {
+            return ResponseHelper::error('L\'immagine supera il limite di 2 MB.', 400);
+        }
+
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+        $allowed = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+        ];
+
+        if (!isset($allowed[$mime])) {
+            return ResponseHelper::error('Formato non supportato. Usa JPG, PNG o WebP.', 400);
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+        $uploadDir = __DIR__ . '/../img/profiles';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $filename = 'user_' . $userId . '_' . time() . '.' . $allowed[$mime];
+        $destination = $uploadDir . '/' . $filename;
+
+        if (!move_uploaded_file($file['tmp_name'], $destination)) {
+            return ResponseHelper::error('Errore nel salvataggio del file.', 500);
+        }
+
+        $publicPath = '/img/profiles/' . $filename;
+        $this->userRepository->updateProfileImage($userId, $publicPath);
+
+        return ResponseHelper::json([
+            'message'            => 'Foto profilo aggiornata',
+            'profile_image_path' => $publicPath,
+        ], 200);
+    }
 }

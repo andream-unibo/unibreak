@@ -1,4 +1,4 @@
-import { auth } from '../auth.js';
+import { auth, logout } from '../auth.js';
 import { formatPrice } from '../utils.js';
 import { UserCards } from '../components/UserCards.js';
 
@@ -14,7 +14,11 @@ export const Profile = {
             quickAmounts: [5, 10, 20, 50],
             submitting: false,
             rechargeMessage: '',
-            rechargeError: ''
+            rechargeError: '',
+            uploadingPhoto: false,
+            photoMessage: '',
+            photoError: '',
+            logoutError: ''
         };
     },
 
@@ -52,6 +56,50 @@ export const Profile = {
             document.documentElement.dataset.theme = mode;
         },
 
+        openPhotoPicker() {
+            this.photoError = '';
+            this.photoMessage = '';
+            this.$refs.photoInput?.click();
+        },
+
+        async onPhotoSelected(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            this.photoError = '';
+            this.photoMessage = '';
+
+            if (file.size > 2 * 1024 * 1024) {
+                this.photoError = 'L\'immagine deve essere inferiore a 2 MB.';
+                event.target.value = '';
+                return;
+            }
+
+            this.uploadingPhoto = true;
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                const res = await fetch('/api/me/profile-image', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.error || 'Errore nel caricamento della foto.');
+                }
+
+                this.auth.user.profile_image_path = data.profile_image_path;
+                this.photoMessage = 'Foto profilo aggiornata.';
+            } catch (e) {
+                this.photoError = e.message || 'Errore nel caricamento della foto.';
+            } finally {
+                this.uploadingPhoto = false;
+                event.target.value = '';
+            }
+        },
+
         toggleRecharge() {
             this.showRecharge = !this.showRecharge;
             this.rechargeError = '';
@@ -70,17 +118,34 @@ export const Profile = {
 
             this.submitting = true;
             try {
-                // Quando aggiungerai l'endpoint PHP (es. POST /api/utenti/ricarica),
-                // sostituisci questo blocco con la fetch vera.
-                const current = Number(this.auth.user.account_balance || 0);
-                this.auth.user.account_balance = Number((current + amount).toFixed(2));
+                const res = await fetch('/api/me/recharge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount })
+                });
+                const data = await res.json();
 
+                if (!res.ok) {
+                    throw new Error(data.error || 'Errore durante la ricarica.');
+                }
+
+                this.auth.user.account_balance = Number(data.account_balance);
                 this.rechargeMessage = `Ricarica di ${this.formatPrice(amount)} completata.`;
                 this.showRecharge = false;
             } catch (e) {
                 this.rechargeError = e.message || 'Errore durante la ricarica.';
             } finally {
                 this.submitting = false;
+            }
+        },
+
+        async handleLogout() {
+            this.logoutError = '';
+            try {
+                await logout();
+                await this.$router.push('/');
+            } catch (e) {
+                this.logoutError = e.message || 'Errore durante il logout.';
             }
         }
     },
@@ -92,27 +157,63 @@ export const Profile = {
                 <p class="text-sm text-muted">Gestisci i tuoi dati, il saldo del conto e le tue tessere.</p>
             </header>
 
-            <!-- Card Dati Utente -->
-            <div class="rounded-2xl border border-border bg-white p-5 flex items-center gap-4">
-                <div
-                    class="w-12 h-12 rounded-full bg-[#f2ecf8] text-primary font-bold text-base flex items-center justify-center shrink-0"
-                    aria-hidden="true"
-                >
-                    {{ initials }}
-                </div>
-                <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="text-base font-bold text-ink truncate">
-                            {{ auth.user.first_name }} {{ auth.user.last_name }}
-                        </h2>
-                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#f2ecf8] text-primary">
-                            {{ roleLabel }}
-                        </span>
+            <!-- Card Dati Utente + Foto Profilo -->
+            <div class="rounded-2xl border border-border bg-white p-5 space-y-3">
+                <div class="flex items-center gap-4">
+                    <img
+                        v-if="auth.user.profile_image_path"
+                        :src="auth.user.profile_image_path"
+                        :alt="auth.user.first_name"
+                        class="w-14 h-14 rounded-full object-cover border border-border shrink-0"
+                    />
+                    <div
+                        v-else
+                        class="w-14 h-14 rounded-full bg-[#f2ecf8] text-primary font-bold text-base flex items-center justify-center shrink-0"
+                        aria-hidden="true"
+                    >
+                        {{ initials }}
                     </div>
-                    <p class="text-sm text-muted truncate mt-0.5">
-                        {{ auth.user.university_email }}
-                    </p>
+
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-base font-bold text-ink truncate">
+                                {{ auth.user.first_name }} {{ auth.user.last_name }}
+                            </h2>
+                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#f2ecf8] text-primary">
+                                {{ roleLabel }}
+                            </span>
+                        </div>
+                        <p class="text-sm text-muted truncate mt-0.5">
+                            {{ auth.user.university_email }}
+                        </p>
+                    </div>
+
+                    <input
+                        ref="photoInput"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        class="hidden"
+                        @change="onPhotoSelected"
+                    />
+                    <button
+                        type="button"
+                        @click="openPhotoPicker"
+                        :disabled="uploadingPhoto"
+                        class="px-3 py-1.5 rounded-xl border border-border bg-surface text-xs font-semibold text-primary hover:underline disabled:opacity-50 shrink-0"
+                    >
+                        {{ uploadingPhoto ? 'Caricamento...' : (auth.user.profile_image_path ? 'Cambia foto' : 'Aggiungi foto') }}
+                    </button>
                 </div>
+
+                <p
+                    v-if="photoMessage"
+                    class="text-xs font-semibold text-[#2e7d5b] bg-[#e6f4ee] px-3 py-2 rounded-lg"
+                >
+                    {{ photoMessage }}
+                </p>
+                <p v-if="photoError" role="alert" class="text-xs font-semibold text-danger">
+                    {{ photoError }}
+                </p>
             </div>
 
             <!-- Riquadro CONTO attuale e Ricarica -->
@@ -146,7 +247,6 @@ export const Profile = {
                     {{ rechargeMessage }}
                 </p>
 
-                <!-- Pannello Ricarica -->
                 <form
                     v-if="showRecharge"
                     @submit.prevent="confirmRecharge"
@@ -224,9 +324,21 @@ export const Profile = {
                 </div>
             </div>
 
-            <!-- Sezione Tessere -->
+            <!-- Sezione Acquisto Tessere -->
             <div class="pt-2">
                 <user-cards></user-cards>
+            </div>
+
+            <!-- Sezione Esci -->
+            <div class="pt-2 border-t border-border space-y-2">
+                <p v-if="logoutError" role="alert" class="text-xs font-semibold text-danger">{{ logoutError }}</p>
+                <button
+                    type="button"
+                    @click="handleLogout"
+                    class="w-full py-2.5 px-4 rounded-xl border border-danger text-danger hover:bg-danger hover:text-white text-sm font-semibold transition"
+                >
+                    Esci dall'account
+                </button>
             </div>
         </section>
     `

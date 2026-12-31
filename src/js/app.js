@@ -11,6 +11,13 @@ const app = Vue.createApp({
     data() {
         return { auth, error: '', menuOpen: false };
     },
+    computed: {
+        userInitials() {
+            const first = this.auth.user?.first_name?.[0] || '';
+            const last = this.auth.user?.last_name?.[0] || '';
+            return (first + last).toUpperCase() || 'U';
+        }
+    },
     methods: {
         clearRedirect() {
             sessionStorage.removeItem('redirectAfterLogin');
