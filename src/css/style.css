@@ -48,3 +48,25 @@ html.dark textarea {
     color: #f3f1f7 !important;
     border-color: #3a3347 !important;
 }
+
+/* DESKTOP*/
+@media (min-width: 1024px) {
+    /* Più aria nella barra superiore */
+    #app > header {
+        padding-bottom: 1.25rem;
+        margin-bottom: 2rem;
+    }
+
+    /* Griglie di card (prodotti, tessere, ordini) a 3 colonne su PC */
+    main .grid.sm\:grid-cols-2:not(form .grid) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+
+    /* I form principali (login, registrati, pagamento) restano centrati e leggibili */
+    main > section > form,
+    main > form {
+        max-width: 44rem;
+        margin-inline: auto;
+    }
+}

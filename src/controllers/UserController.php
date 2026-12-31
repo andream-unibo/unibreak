@@ -82,7 +82,7 @@ class UserController
             'account_balance' => $newBalance,
         ], 200);
     }
-
+    
     public function uploadProfileImage()
     {
         if (empty($_SESSION['user_id'])) {
@@ -98,8 +98,8 @@ class UserController
             return ResponseHelper::error('L\'immagine supera il limite di 2 MB.', 400);
         }
 
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($file['tmp_name']);
+        $info = @getimagesize($file['tmp_name']);
+        $mime = $info['mime'] ?? '';
         $allowed = [
             'image/jpeg' => 'jpg',
             'image/png'  => 'png',
@@ -112,15 +112,15 @@ class UserController
 
         $userId = (int) $_SESSION['user_id'];
         $uploadDir = __DIR__ . '/../img/profiles';
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
+        if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0775, true)) {
+            return ResponseHelper::error('Impossibile creare la cartella img/profiles (controlla i permessi).', 500);
         }
 
         $filename = 'user_' . $userId . '_' . time() . '.' . $allowed[$mime];
         $destination = $uploadDir . '/' . $filename;
 
-        if (!move_uploaded_file($file['tmp_name'], $destination)) {
-            return ResponseHelper::error('Errore nel salvataggio del file.', 500);
+        if (!@move_uploaded_file($file['tmp_name'], $destination)) {
+            return ResponseHelper::error('Impossibile salvare il file in ' . $uploadDir, 500);
         }
 
         $publicPath = '/img/profiles/' . $filename;

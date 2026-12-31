@@ -37,9 +37,9 @@ class OrderRepository
                 $newBalance = round((float) $user['account_balance'] - $totalPrice, 2);
             }
 
-            // 2. Scala la quantità disponibile dei prodotti ordinati
-            if (!empty($products)) {
-                $this->decrementProductStock($products);
+            // 2. Scala la quantità disponibile dei prodotti (singoli + quelli nei menù)
+            if (!empty($products) || !empty($menus)) {
+                $this->decrementProductStock($products, $menus);
             }
 
             // 3. Crea l'ordine e le righe collegate
@@ -65,17 +65,48 @@ class OrderRepository
         }
     }
 
-    private function decrementProductStock(array $products): void
+    private function decrementProductStock(array $products, array $menus = []): void
     {
+        $qtyByProduct = [];
+
+        // Prodotti singoli
+        foreach ($products as $item) {
+            $productId = (int) $item['product_id'];
+            $qty = (int) $item['qty'];
+            if ($productId > 0 && $qty > 0) {
+                $qtyByProduct[$productId] = ($qtyByProduct[$productId] ?? 0) + $qty;
+            }
+        }
+
+        // Prodotti contenuti nei menù
+        if (!empty($menus)) {
+            $stmtMenuProd = $this->db->prepare("SELECT product_id FROM menu_product WHERE menu_id = ?");
+
+            foreach ($menus as $item) {
+                $menuId = (int) $item['menu_id'];
+                $menuQty = (int) $item['qty'];
+                if ($menuId <= 0 || $menuQty <= 0) {
+                    continue;
+                }
+
+                $stmtMenuProd->bind_param('i', $menuId);
+                $stmtMenuProd->execute();
+                $rows = $stmtMenuProd->get_result()->fetch_all(MYSQLI_ASSOC);
+
+                foreach ($rows as $row) {
+                    $productId = (int) $row['product_id'];
+                    $qtyByProduct[$productId] = ($qtyByProduct[$productId] ?? 0) + $menuQty;
+                }
+            }
+        }
+
+        // Scala available_quantity per ogni prodotto
         $sql = "UPDATE product
                 SET available_quantity = available_quantity - ?
                 WHERE product_id = ? AND available_quantity >= ?";
         $stmt = $this->db->prepare($sql);
 
-        foreach ($products as $item) {
-            $productId = (int) $item['product_id'];
-            $qty = (int) $item['qty'];
-
+        foreach ($qtyByProduct as $productId => $qty) {
             $stmt->bind_param('iii', $qty, $productId, $qty);
             $stmt->execute();
 
