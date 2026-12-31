@@ -19,6 +19,14 @@ export const ManagerOrdersView = {
         await this.loadAll();
     },
     methods: {
+        formatTime(timeStr) {
+            if (!timeStr) return '';
+            const parts = String(timeStr).split(':');
+            if (parts.length >= 2) {
+                return `${parts[0]}:${parts[1]}`;
+            }
+            return timeStr;
+        },
         async loadAll() {
             this.loading = true;
             this.error = null;
@@ -93,39 +101,42 @@ export const ManagerOrdersView = {
       <div
         v-for="order in readyOrders"
         :key="'ready-' + order.order_id"
-        class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-surface border border-border border-l-4 border-l-primary rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:shadow-[0_4px_12px_rgba(76,53,117,0.06)]"
+        class="flex flex-col gap-3 bg-surface border border-border border-l-4 border-l-primary rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:shadow-[0_4px_12px_rgba(76,53,117,0.06)]"
       >
-        <div class="flex-1 min-w-0">
-          <div class="flex flex-wrap items-center gap-1.5 mb-2 text-base text-ink">
-            <strong class="font-bold text-primary">#{{ order.order_id }}</strong>
-            <span v-if="order.pickup_name" class="font-medium text-ink">
-              – {{ order.pickup_name }}
-            </span>
-            <span
-              v-if="order.pickup_time"
-              class="sm:ml-auto text-[13px] font-semibold text-primary bg-surface px-2.5 py-[3px] rounded-full whitespace-nowrap"
-            >
-              🕒 {{ order.pickup_time }}
-            </span>
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-sm text-ink">
+              <strong class="font-bold text-primary">#{{ order.order_id }}</strong>
+              <span
+                v-if="order.pickup_time"
+                class="text-sm font-semibold text-primary whitespace-nowrap"
+              >
+                {{ formatTime(order.pickup_time) }}
+              </span>
+            </div>
+            <p v-if="order.pickup_name" class="text-xl font-bold text-ink leading-tight mt-0.5 truncate">
+              {{ order.pickup_name }}
+            </p>
           </div>
-          <ul class="list-none p-0 m-0 flex flex-col gap-1">
-            <li
-              v-for="p in order.products"
-              :key="p.product_id"
-              class="text-[15px] text-ink leading-snug"
-            >
-              {{ p.quantity }}× {{ p.name }}
-            </li>
-          </ul>
+
+          <button
+            class="shrink-0 min-w-[132px] bg-primary hover:bg-primary active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-white border-0 rounded-[10px] py-2.5 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
+            :disabled="inProgress === order.order_id"
+            @click="deliver(order)"
+          >
+            {{ inProgress === order.order_id ? '...' : 'CONSEGNATO' }}
+          </button>
         </div>
 
-        <button
-          class="w-full sm:w-auto min-w-[132px] bg-primary hover:bg-primary active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-white border-0 rounded-[10px] py-3.5 sm:py-3 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
-          :disabled="inProgress === order.order_id"
-          @click="deliver(order)"
-        >
-          {{ inProgress === order.order_id ? '...' : 'CONSEGNATO' }}
-        </button>
+        <ul class="w-full list-none p-0 m-0 pt-2 border-t border-border flex flex-col gap-1">
+          <li
+            v-for="p in order.products"
+            :key="p.product_id"
+            class="text-[15px] text-ink leading-snug"
+          >
+            {{ p.quantity }}× {{ p.name }}
+          </li>
+        </ul>
       </div>
     </div>
   </section>
@@ -146,39 +157,42 @@ export const ManagerOrdersView = {
       <div
         v-for="order in preparingOrders"
         :key="'preparing-' + order.order_id"
-        class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white border border-border border-l-4 border-l-primary rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:border-border hover:shadow-md"
+        class="flex flex-col gap-3 bg-white border border-border border-l-4 border-l-primary rounded-[14px] px-[18px] py-4 transition-all duration-200 hover:border-border hover:shadow-md"
       >
-        <div class="flex-1 min-w-0">
-          <div class="flex flex-wrap items-center gap-1.5 mb-2 text-base text-ink">
-            <strong class="font-bold text-primary">#{{ order.order_id }}</strong>
-            <span v-if="order.pickup_name" class="font-medium text-ink">
-              – {{ order.pickup_name }}
-            </span>
-            <span
-              v-if="order.pickup_time"
-              class="sm:ml-auto text-[13px] font-semibold text-primary bg-surface px-2.5 py-[3px] rounded-full whitespace-nowrap"
-            >
-              🕒 {{ order.pickup_time }}
-            </span>
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-sm text-ink">
+              <strong class="font-bold text-primary">#{{ order.order_id }}</strong>
+              <span
+                v-if="order.pickup_time"
+                class="text-sm font-semibold text-primary whitespace-nowrap"
+              >
+                {{ formatTime(order.pickup_time) }}
+              </span>
+            </div>
+            <p v-if="order.pickup_name" class="text-xl font-bold text-ink leading-tight mt-0.5 truncate">
+              {{ order.pickup_name }}
+            </p>
           </div>
-          <ul class="list-none p-0 m-0 flex flex-col gap-1">
-            <li
-              v-for="p in order.products"
-              :key="p.product_id"
-              class="text-[15px] text-ink leading-snug"
-            >
-              {{ p.quantity }}× {{ p.name }}
-            </li>
-          </ul>
+
+          <button
+            class="shrink-0 min-w-[132px] bg-white hover:bg-surface active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-primary border-[1.5px] border-primary rounded-[10px] py-2.5 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
+            :disabled="inProgress === order.order_id"
+            @click="markReady(order)"
+          >
+            {{ inProgress === order.order_id ? '...' : 'PRONTO' }}
+          </button>
         </div>
 
-        <button
-          class="w-full sm:w-auto min-w-[132px] bg-white hover:bg-surface active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed text-primary border-[1.5px] border-primary rounded-[10px] py-3.5 sm:py-3 px-[18px] text-[13.5px] font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all duration-200 text-center"
-          :disabled="inProgress === order.order_id"
-          @click="markReady(order)"
-        >
-          {{ inProgress === order.order_id ? '...' : 'PRONTO' }}
-        </button>
+        <ul class="w-full list-none p-0 m-0 pt-2 border-t border-border flex flex-col gap-1">
+          <li
+            v-for="p in order.products"
+            :key="p.product_id"
+            class="text-[15px] text-ink leading-snug"
+          >
+            {{ p.quantity }}× {{ p.name }}
+          </li>
+        </ul>
       </div>
     </div>
   </section>
