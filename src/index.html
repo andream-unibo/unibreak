@@ -32,8 +32,9 @@
 <body class="bg-surface text-ink antialiased sm:py-6 sm:px-4">
 <div id="app" v-cloak class="max-w-xl md:max-w-4xl lg:max-w-5xl mx-auto min-h-screen sm:min-h-[calc(100vh-3rem)] bg-white sm:border sm:border-border sm:rounded-2xl sm:shadow-sm px-5 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-8 flex flex-col">
     <header class="relative flex items-center justify-between pb-3.5 mb-5 border-b border-border">
-        <router-link to="/" class="text-2xl font-extrabold tracking-tight text-primary">
-            UniBreak
+        <router-link to="/" class="flex items-center gap-2.5 lg:gap-3 text-2xl lg:text-3xl font-extrabold tracking-tight text-primary">
+            <img src="./favicon.svg" alt="" class="w-8 h-8 lg:w-11 lg:h-11 rounded-lg lg:rounded-xl shrink-0" />
+            <span>UniBreak</span>
         </router-link>
 
         <button
@@ -47,7 +48,7 @@
         </button>
 
         <nav aria-label="Navigazione principale" class="hidden sm:block">
-            <ul class="flex items-center gap-4 text-sm font-semibold text-primary list-none m-0 p-0">
+            <ul class="flex items-center gap-4 lg:gap-6 text-sm lg:text-base font-semibold text-primary list-none m-0 p-0">
                 <template v-if="auth.user?.role === 'manager'">
                     <li><router-link to="/manager/orders" class="hover:underline">Gestione ordini</router-link></li>
                     <li><router-link to="/products" class="hover:underline">Prodotti</router-link></li>
@@ -76,11 +77,11 @@
                                     v-if="auth.user.profile_image_path"
                                     :src="auth.user.profile_image_path"
                                     :alt="auth.user.first_name"
-                                    class="w-9 h-9 rounded-full object-cover border border-border block"
+                                    class="w-9 h-9 lg:w-11 lg:h-11 rounded-full object-cover border border-border block"
                                 />
                                 <span
                                     v-else
-                                    class="w-9 h-9 rounded-full bg-[#f2ecf8] text-primary font-bold text-xs flex items-center justify-center border border-border"
+                                    class="w-9 h-9 lg:w-11 lg:h-11 rounded-full bg-[#f2ecf8] text-primary font-bold text-xs lg:text-sm flex items-center justify-center border border-border"
                                 >
                                     {{ userInitials }}
                                 </span>

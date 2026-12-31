@@ -335,7 +335,7 @@ export const Profile = {
                 <button
                     type="button"
                     @click="handleLogout"
-                    class="w-full py-2.5 px-4 rounded-xl border border-danger text-danger hover:bg-danger hover:text-white text-sm font-semibold transition"
+                    class="w-full py-2.5 px-4 rounded-xl border border-primary text-primary hover:bg-primary hover:text-white text-sm font-semibold transition"
                 >
                     Esci dall'account
                 </button>
