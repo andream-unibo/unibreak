@@ -91,6 +91,7 @@ try {
 
     $router->post('events', fn() => $eventController->createEvent());
     $router->get('events', fn() => $eventController->getMyEvents());
+    $router->get('events/([A-Za-z0-9_-]+)/orders', fn(string $code) => $eventController->getEventOrders($code));
 
     $router->get('cards', fn() => $cardController->getCards());
     $router->get('cards/owned', fn() => $cardController->getMyCards());

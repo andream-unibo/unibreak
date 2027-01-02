@@ -1,6 +1,23 @@
 import { apiRequest, jsonOptions } from './data.js';
 
-export const auth = Vue.reactive({ user: null });
+export const auth = Vue.reactive({
+    user: null,
+    eventCode: sessionStorage.getItem('codice_evento') || ''
+});
+
+export function setEventCode(code) {
+    const clean = String(code || '').trim().toUpperCase();
+    auth.eventCode = clean;
+    if (clean) {
+        sessionStorage.setItem('codice_evento', clean);
+    } else {
+        sessionStorage.removeItem('codice_evento');
+    }
+}
+
+export function clearEventCode() {
+    setEventCode('');
+}
 
 export async function restoreSession() {
     try {

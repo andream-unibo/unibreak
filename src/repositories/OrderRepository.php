@@ -16,11 +16,43 @@ class OrderRepository
 
             $newBalance = null;
             $userId = !empty($orderData['user_id']) ? (int) $orderData['user_id'] : null;
+            $eventCode = !empty($orderData['event_code']) ? trim((string) $orderData['event_code']) : null;
             $totalPrice = (float) ($orderData['total_price'] ?? 0);
             $paymentMethod = $orderData['payment_method'] ?? '';
 
-            // 1. Se utente registrato paga con carta/conto, controlla e scala il saldo
-            if ($userId !== null && in_array($paymentMethod, ['carta', 'card'], true) && $totalPrice > 0) {
+            // 1a. Se ordine tramite codice evento: verifica l'evento e scala dal conto del creatore
+            if ($eventCode !== null) {
+                $stmtEvt = $this->db->prepare("SELECT user_id, active FROM event WHERE code = ? LIMIT 1");
+                $stmtEvt->bind_param('s', $eventCode);
+                $stmtEvt->execute();
+                $event = $stmtEvt->get_result()->fetch_assoc();
+
+                if (!$event || !(int) $event['active']) {
+                    throw new RuntimeException('Codice evento non valido o non attivo.', 400);
+                }
+
+                $creatorId = (int) $event['user_id'];
+
+                if ($totalPrice > 0) {
+                    $stmt = $this->db->prepare("SELECT account_balance FROM user WHERE user_id = ? FOR UPDATE");
+                    $stmt->bind_param('i', $creatorId);
+                    $stmt->execute();
+                    $creator = $stmt->get_result()->fetch_assoc();
+
+                    if (!$creator || (float) $creator['account_balance'] < $totalPrice) {
+                        throw new RuntimeException('Saldo insufficiente sul conto dell\'organizzatore dell\'evento.', 400);
+                    }
+
+                    $stmt = $this->db->prepare("UPDATE user SET account_balance = account_balance - ? WHERE user_id = ?");
+                    $stmt->bind_param('di', $totalPrice, $creatorId);
+                    $stmt->execute();
+
+                    if ($userId !== null && $userId === $creatorId) {
+                        $newBalance = round((float) $creator['account_balance'] - $totalPrice, 2);
+                    }
+                }
+            } elseif ($userId !== null && in_array($paymentMethod, ['carta', 'card'], true) && $totalPrice > 0) {
+                // 1b. Ordine normale utente registrato: controlla e scala il saldo personale
                 $stmt = $this->db->prepare("SELECT account_balance FROM user WHERE user_id = ? FOR UPDATE");
                 $stmt->bind_param('i', $userId);
                 $stmt->execute();
@@ -205,11 +237,12 @@ class OrderRepository
                 type,
                 total_price,
                 user_id,
+                event_code,
                 purchased_card_id,
                 ready_manager_id,
                 delivered_manager_id
             ) VALUES (
-                NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
         ";
 
@@ -222,13 +255,14 @@ class OrderRepository
         $type               = $orderData['type'] ?? 'app';
         $totalPrice         = (float) ($orderData['total_price'] ?? 0);
         $userId             = isset($orderData['user_id']) ? (int) $orderData['user_id'] : null;
+        $eventCode          = !empty($orderData['event_code']) ? trim((string) $orderData['event_code']) : null;
         $purchasedCardId    = isset($orderData['purchased_card_id']) ? (int) $orderData['purchased_card_id'] : null;
         $readyManagerId     = isset($orderData['ready_manager_id']) ? (int) $orderData['ready_manager_id'] : null;
         $deliveredManagerId = isset($orderData['delivered_manager_id']) ? (int) $orderData['delivered_manager_id'] : null;
 
         $stmt = $this->db->prepare($sqlOrder);
         $stmt->bind_param(
-            'ssiisssdiiii',
+            'ssiisssdisiii',
             $pickupTime,
             $pickupName,
             $tableNumber,
@@ -238,6 +272,7 @@ class OrderRepository
             $type,
             $totalPrice,
             $userId,
+            $eventCode,
             $purchasedCardId,
             $readyManagerId,
             $deliveredManagerId

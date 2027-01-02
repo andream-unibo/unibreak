@@ -1,11 +1,26 @@
 import { router } from './router.js';
-import { auth, restoreSession, logout } from './auth.js';
+import { auth, restoreSession, logout, clearEventCode } from './auth.js';
 
-const savedTheme = localStorage.getItem('theme') || 'light';
-document.documentElement.classList.toggle('dark', savedTheme === 'dark');
-document.documentElement.dataset.theme = savedTheme;
+function applyTheme(path = window.location.hash.replace(/^#/, '')) {
+    const isManagerArea =
+        path.startsWith('/manager') ||
+        path.startsWith('/products') ||
+        auth.user?.role === 'manager';
+
+    const mode = isManagerArea ? 'light' : (localStorage.getItem('theme') || 'light');
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+    document.documentElement.dataset.theme = mode;
+}
+
+applyTheme();
 
 try { await restoreSession(); } catch (e) { console.error(e); }
+
+applyTheme();
+
+router.afterEach((to) => {
+    applyTheme(to.path);
+});
 
 const app = Vue.createApp({
     data() {
@@ -22,10 +37,14 @@ const app = Vue.createApp({
         clearRedirect() {
             sessionStorage.removeItem('redirectAfterLogin');
         },
+        esciEvento() {
+            clearEventCode();
+        },
         async esci() {
             try {
                 await logout();
                 await this.$router.push('/');
+                applyTheme('/');
             } catch (e) {
                 this.error = e.message;
             }

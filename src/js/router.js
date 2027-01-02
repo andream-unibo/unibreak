@@ -17,6 +17,7 @@ export const router = createRouter({
     history: createWebHashHistory(),
     routes: [
         { path: '/', component: MenuView },
+        { path: '/menu', redirect: '/' },
         { path: '/orders', component: OrderView },
         { path: '/my-orders', component: OrdersHistoryView },
         { path: '/cards', component: CardsView, meta: { requiresAuth: true } },

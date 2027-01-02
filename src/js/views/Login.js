@@ -1,4 +1,4 @@
-import { login } from '../auth.js';
+import { login, setEventCode } from '../auth.js';
 
 export const Login = {
     data() {
@@ -41,15 +41,14 @@ export const Login = {
                 return;
             }
 
-            // Qui potrai collegare la chiamata API di verifica codice evento
-            sessionStorage.setItem('codice_evento', codice);
-            await this.$router.push('/menu');
+            setEventCode(codice);
+            await this.$router.push('/');
         }
     },
 
     template: /*html*/`
         <section class="space-y-5">
-            <!-- STATO 1: SCELTA MODALITÀ (design della foto) -->
+            <!-- STATO 1: SCELTA MODALITÀ -->
             <template v-if="mode === 'choice'">
                 <header class="space-y-1">
                     <h1 class="text-2xl font-bold text-ink">Accedi</h1>
@@ -68,8 +67,8 @@ export const Login = {
                         <p class="text-xs text-muted mt-0.5">Qui trovi gli avvisi e le novità del bar.</p>
                     </div>
                 </div>
-                
-               <!-- Card pulsanti Login -->
+
+                <!-- Card pulsanti Login -->
                 <div class="rounded-2xl border border-[#e5e0ec] bg-white p-4 space-y-2.5">
                     <button
                         type="button"
@@ -175,7 +174,7 @@ export const Login = {
                         type="text"
                         v-model.trim="codice_evento"
                         required
-                        placeholder="Es. LAUREA2026"
+                        placeholder="Es. EVT-1A2B3C4D"
                         class="w-full px-3.5 py-2 text-sm uppercase tracking-wider rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                 </div>

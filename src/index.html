@@ -139,6 +139,23 @@
         </nav>
     </header>
 
+    <div
+        v-if="auth.eventCode"
+        class="mb-4 px-4 py-2.5 rounded-xl bg-[#f2ecf8] border border-primary/30 flex items-center justify-between gap-3 text-xs"
+    >
+        <p class="text-ink">
+            Modalità evento attiva: <strong class="text-primary tracking-wide">{{ auth.eventCode }}</strong>
+            <span class="text-muted hidden sm:inline"> · Gli ordini saranno addebitati all'organizzatore</span>
+        </p>
+        <button
+            type="button"
+            @click="esciEvento"
+            class="text-primary font-semibold hover:underline shrink-0"
+        >
+            Esci dall'evento
+        </button>
+    </div>
+
     <p v-if="error" role="alert" class="mb-4 text-sm font-semibold text-danger">{{ error }}</p>
 
     <main class="flex-1">

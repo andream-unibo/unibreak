@@ -2,6 +2,8 @@ import { auth } from '../auth.js';
 import { formatPrice } from '../utils.js';
 
 export const UserCards = {
+    emits: ['purchased'],
+
     data() {
         return {
             auth,
@@ -67,7 +69,8 @@ export const UserCards = {
                     this.auth.user.account_balance = Number(data.account_balance);
                 }
 
-                this.purchaseMessage = `Hai acquistato "${card.name}". La trovi nella sezione Tessere.`;
+                this.purchaseMessage = `Hai acquistato "${card.name}".`;
+                this.$emit('purchased');
             } catch (e) {
                 this.purchaseError = e.message || 'Errore durante l\'acquisto.';
             } finally {
@@ -78,19 +81,6 @@ export const UserCards = {
 
     template: /*html*/ `
         <section class="w-full space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-lg font-bold text-ink">Acquista tessere</h2>
-                    <p class="text-xs text-muted">Scegli una tessera prepagata da aggiungere al tuo account.</p>
-                </div>
-                <router-link
-                    to="/cards"
-                    class="text-xs font-semibold text-primary hover:underline"
-                >
-                    Vedi tessere attive →
-                </router-link>
-            </div>
-
             <p
                 v-if="purchaseMessage"
                 class="text-xs font-semibold text-[#2e7d5b] bg-[#e6f4ee] px-3.5 py-2.5 rounded-xl"
@@ -148,7 +138,7 @@ export const UserCards = {
                                 : 'Acquista · ' + formatPrice(getCardPrice(card)) }}
                         </button>
                         <p v-if="userBalance < getCardPrice(card)" class="text-[11px] text-muted text-center">
-                            Saldo insufficiente: ricarica il conto sopra.
+                            Saldo insufficiente: ricarica il conto dal profilo.
                         </p>
                     </div>
                 </article>

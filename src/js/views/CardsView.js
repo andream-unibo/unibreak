@@ -1,12 +1,16 @@
 import { loadMyCards } from '../data.js';
+import { UserCards } from '../components/UserCards.js';
 
 export const CardsView = {
+    components: { UserCards },
+
     data() {
         return {
             cards: [],
             stampCounts: {},
             activeQrCard: null,
             activeQrCount: 1,
+            showShopModal: false,
             loading: true,
             error: ''
         };
@@ -68,12 +72,13 @@ export const CardsView = {
                     <h1 class="text-2xl font-bold text-ink">Le tue tessere</h1>
                     <p class="text-sm text-muted">Mostra il QR al gestore per usare i tuoi bollini.</p>
                 </div>
-                <router-link
-                    to="/profile"
+                <button
+                    type="button"
+                    @click="showShopModal = true"
                     class="px-3.5 py-2 rounded-xl border border-border bg-surface text-xs font-semibold text-primary hover:underline"
                 >
                     + Acquista tessere
-                </router-link>
+                </button>
             </header>
 
             <p v-if="loading" class="text-sm text-muted py-2">Caricamento tessere...</p>
@@ -84,12 +89,13 @@ export const CardsView = {
                 class="rounded-2xl border border-dashed border-border bg-white p-6 text-center space-y-3"
             >
                 <p class="text-sm text-muted">Non hai ancora nessuna tessera attiva.</p>
-                <router-link
-                    to="/profile"
+                <button
+                    type="button"
+                    @click="showShopModal = true"
                     class="inline-block px-4 py-2 rounded-xl bg-primary hover:bg-[#462d61] text-white text-sm font-semibold transition"
                 >
-                    Vai al profilo per acquistarne una
-                </router-link>
+                    Acquista una tessera
+                </button>
             </div>
 
             <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -194,6 +200,32 @@ export const CardsView = {
                             Chiudi
                         </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- MODALE ACQUISTA TESSERE -->
+            <div
+                v-if="showShopModal"
+                @click.self="showShopModal = false"
+                class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50"
+            >
+                <div class="bg-white border border-border p-5 sm:p-6 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto shadow-lg space-y-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-ink">Acquista tessere</h3>
+                            <p class="text-xs text-muted mt-0.5">Scegli una tessera prepagata da aggiungere al tuo account.</p>
+                        </div>
+                        <button
+                            type="button"
+                            @click="showShopModal = false"
+                            aria-label="Chiudi"
+                            class="px-2.5 py-1 rounded-lg border border-border bg-surface text-ink text-xs font-semibold hover:border-primary hover:text-primary transition"
+                        >
+                            ✕
+                        </button>
+                    </div>
+
+                    <user-cards @purchased="loadCards"></user-cards>
                 </div>
             </div>
         </section>

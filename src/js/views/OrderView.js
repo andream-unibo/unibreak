@@ -2,6 +2,7 @@ import { cart } from '../cart.js';
 import { auth } from '../auth.js';
 import CardPaymentForm from '../components/CardPaymentForm.js';
 import OrderReceipt from '../components/OrderReceipt.js';
+import OrderSummaryBox from '../components/OrderSummaryBox.js';
 import { formatPrice } from '../utils.js';
 
 const ORARIO_APERTURA = '08:00';
@@ -10,7 +11,8 @@ const ORARIO_CHIUSURA = '19:00';
 export default {
     components: {
         CardPaymentForm,
-        OrderReceipt
+        OrderReceipt,
+        OrderSummaryBox
     },
 
     data() {
@@ -53,6 +55,10 @@ export default {
     computed: {
         isEmpty() {
             return this.cart.getTotalItems() === 0;
+        },
+
+        isEventMode() {
+            return Boolean(this.auth.eventCode);
         },
 
         availableSlots() {
@@ -111,7 +117,7 @@ export default {
                 return;
             }
 
-            if (this.ritiro === 'bancone' && this.quando === 'programma' && !this.oraProgrammata) {
+            if (!this.isEventMode && this.ritiro === 'bancone' && this.quando === 'programma' && !this.oraProgrammata) {
                 this.error = 'Seleziona uno slot orario di ritiro.';
                 return;
             }
@@ -121,7 +127,7 @@ export default {
                 return;
             }
 
-            if (!this.auth.user && this.metodoPagamento === 'carta') {
+            if (!this.isEventMode && !this.auth.user && this.metodoPagamento === 'carta') {
                 this.showCardStep = true;
                 return;
             }
@@ -132,12 +138,13 @@ export default {
         async sendOrderToServer(cardHolder = '') {
             this.error = null;
 
-            const oraRitiro = (this.ritiro === 'tavolo' || this.quando === 'subito')
+            const oraRitiro = (this.isEventMode || this.ritiro === 'tavolo' || this.quando === 'subito')
                 ? this.getCurrentPickupTime()
                 : this.oraProgrammata;
 
-            const isAsporto = this.ritiro === 'bancone' && this.consumazione === 'asporto';
+            const isAsporto = !this.isEventMode && this.ritiro === 'bancone' && this.consumazione === 'asporto';
             const total = Number(this.cart.getTotalPrice().toFixed(2));
+            const paymentMethod = this.isEventMode ? 'evento' : this.metodoPagamento;
 
             const receiptItems = [
                 ...this.cart.products.map(p => ({ name: p.name, qty: p.qty, subtotale: p.price * p.qty })),
@@ -149,9 +156,10 @@ export default {
                 pickup_time: oraRitiro,
                 takeaway: isAsporto,
                 table_number: this.ritiro === 'tavolo' ? Number(this.numTavolo) : null,
-                payment_method: this.metodoPagamento,
+                payment_method: paymentMethod,
                 total_price: total,
                 user_id: this.auth.user?.user_id ?? null,
+                event_code: this.isEventMode ? this.auth.eventCode : null,
                 products: this.cart.products.map(p => ({
                     product_id: p.product_id,
                     qty: p.qty
@@ -186,7 +194,8 @@ export default {
                     ritiro: this.ritiro,
                     daAsporto: isAsporto,
                     numTavolo: this.numTavolo,
-                    metodoPagamento: this.metodoPagamento,
+                    metodoPagamento: paymentMethod,
+                    eventCode: this.isEventMode ? this.auth.eventCode : null,
                     ora: oraRitiro
                 };
                 if (!this.auth.user) {
@@ -215,7 +224,7 @@ export default {
             <div v-else-if="isEmpty" class="border border-border rounded-2xl p-6 text-center space-y-3">
                 <p class="text-sm text-muted">Non hai ancora aggiunto nulla al carrello.</p>
                 <router-link
-                    to="/menu"
+                    to="/"
                     class="inline-block bg-primary hover:bg-[#462d61] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
                 >
                     Torna al menù
@@ -235,30 +244,24 @@ export default {
             <!-- Stato 4: RIEPILOGO ORDINE -->
             <form v-else @submit.prevent="handleSummarySubmit" class="space-y-5">
                 <header>
-                    <h1 class="text-2xl font-bold text-ink">Riepilogo ordine</h1>
-                    <p class="text-sm text-muted">Controlla cosa hai scelto prima di pagare.</p>
+                    <h1 class="text-2xl font-bold text-ink">
+                        <span v-if="isEventMode">Riepilogo ordine evento</span>
+                        <span v-else>Riepilogo ordine</span>
+                    </h1>
+                    <p v-if="isEventMode" class="text-sm text-muted">
+                        Questo scontrino verrà addebitato al creatore dell'evento.
+                    </p>
+                    <p v-else class="text-sm text-muted">
+                        Controlla cosa hai scelto prima di pagare.
+                    </p>
                 </header>
 
-                <!-- Box Il tuo ordine -->
-                <div class="border border-border rounded-2xl p-4 bg-white">
-                    <h2 class="text-sm font-bold text-ink mb-3">Il tuo ordine</h2>
-
-                    <ul class="space-y-2 text-sm text-muted">
-                        <li v-for="p in cart.products" :key="'p-' + p.product_id" class="flex justify-between">
-                            <span>{{ p.qty }} × {{ p.name }}</span>
-                            <span class="font-semibold text-ink">{{ formatPrice(p.price * p.qty) }}</span>
-                        </li>
-                        <li v-for="m in cart.menus" :key="'m-' + m.menu_id" class="flex justify-between">
-                            <span>{{ m.qty }} × {{ m.name }}</span>
-                            <span class="font-semibold text-ink">{{ formatPrice(m.price * m.qty) }}</span>
-                        </li>
-                    </ul>
-
-                    <div class="flex justify-between items-center mt-3 pt-3 border-t border-border text-sm font-bold text-ink">
-                        <span>Totale da pagare</span>
-                        <span>{{ formatPrice(cart.getTotalPrice()) }}</span>
-                    </div>
-                </div>
+                <OrderSummaryBox
+                    :products="cart.products"
+                    :menus="cart.menus"
+                    :total="cart.getTotalPrice()"
+                    :is-event-mode="isEventMode"
+                />
 
                 <!-- Modalità di ritiro -->
                 <fieldset class="space-y-2">
@@ -306,7 +309,7 @@ export default {
                         />
                     </div>
 
-                    <div v-else class="pt-1 space-y-1.5">
+                    <div v-else-if="!isEventMode" class="pt-1 space-y-1.5">
                         <span class="block text-xs font-semibold text-muted">Consumazione</span>
                         <div class="flex flex-wrap gap-2">
                             <button
@@ -339,8 +342,8 @@ export default {
                     </div>
                 </fieldset>
 
-                <!-- Quando (solo per ritiro al bancone) -->
-                <fieldset v-if="ritiro === 'bancone'" class="space-y-2">
+                <!-- Quando (solo per ordini normali al bancone) -->
+                <fieldset v-if="!isEventMode && ritiro === 'bancone'" class="space-y-2">
                     <legend class="text-xs font-semibold text-ink">Quando</legend>
                     <div class="flex flex-wrap gap-2">
                         <button
@@ -388,7 +391,7 @@ export default {
                     </div>
                 </fieldset>
 
-                <!-- Nome per il ritiro (solo per utenti non registrati) -->
+                <!-- Nome per il ritiro (utenti non registrati) -->
                 <div v-if="!auth.user">
                     <label for="nome-ritiro" class="block text-xs font-semibold text-ink mb-1">
                         Nome per il ritiro
@@ -402,8 +405,8 @@ export default {
                     />
                 </div>
 
-                <!-- Metodo di pagamento -->
-                <fieldset class="space-y-2">
+                <!-- Metodo di pagamento (solo per ordini normali) -->
+                <fieldset v-if="!isEventMode" class="space-y-2">
                     <legend class="text-xs font-semibold text-ink">Metodo di pagamento</legend>
                     <div class="flex flex-wrap gap-2">
                         <button
@@ -417,7 +420,7 @@ export default {
                                     : 'bg-white text-muted border-border hover:bg-surface'
                             ]"
                         >
-                            {{ auth.user ? 'Conto (' + formatPrice(Number(auth.user.account_balance || 0)) + ')' : 'Carta' }}
+                            {{ auth.user ? 'Conto personale' : 'Carta' }}
                         </button>
                         <button
                             type="button"
@@ -445,11 +448,14 @@ export default {
                         class="w-full bg-primary hover:bg-[#462d61] disabled:opacity-50 text-white text-sm font-semibold py-3 rounded-xl transition"
                     >
                         <span v-if="submitting">Invio in corso...</span>
+                        <span v-else-if="isEventMode">
+                            Conferma ordine evento
+                        </span>
                         <span v-else>
                             Paga {{ formatPrice(cart.getTotalPrice()) }}{{ auth.user ? '' : ' senza account' }}
                         </span>
                     </button>
-                    <p v-if="!auth.user" class="text-xs text-muted text-center">
+                    <p v-if="!auth.user && !isEventMode" class="text-xs text-muted text-center">
                         Vuoi salvare l'ordine sul tuo account?
                         <a href="#/login" @click.prevent="savePendingOrderAndGo('/login')" class="text-primary font-semibold hover:underline">Accedi</a>
                         o
